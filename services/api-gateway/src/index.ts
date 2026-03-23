@@ -52,5 +52,22 @@ app.post("/admin", async (req, reply) => {
   return reply.code(201).send(mem);
 });
 
+// create user in org
+app.post("/user", async (req, reply) => {
+  const b = z.object({ organizationId: z.string(), email: z.string().email().optional(), phone: z.string().optional() }).parse(req.body);
+  const { data: u } = await axios.post(`${USR_URL}/v1/users`, { email: b.email, phone: b.phone });
+  const { data: mem } = await axios.post(`${ORG_URL}/v1/organizations/${b.organizationId}/memberships`, { userId: u.id, role: "ORG_USER" });
+  if (b.email) await svc(NOTIFY_URL).post("/v1/notifications/email", { to: b.email, templateId: "tmpl_org_user_invite", params: { org: b.organizationId, link: "https://login.example.com" } });
+  return reply.code(201).send(mem);
+});
+
+app.post("/forgot-password", async (req, reply) => {
+  const { email } = z.object({ email: z.string().email() }).parse(req.body);
+  const { data } = await axios.post(`${ID_URL}/v1/auth/forgot-password`, { email });
+  return reply.send(data);
+});
+
+app.get("/health", async () => ({ ok: true }));
+
 const port = Number(process.env.PORT || 4004);
 app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
