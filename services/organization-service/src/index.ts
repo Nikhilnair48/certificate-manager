@@ -72,5 +72,23 @@ app.post("/v1/organizations/:id/invites", async (req, reply) => {
   return reply.code(201).send({ id, organizationId: orgId, email: body.email, role: body.role, status: "PENDING" });
 });
 
+app.post("/v1/invites/:token/accept", async (req, reply) => {
+  const token = (req.params as any).token;
+  const inv = Array.from(invites.values()).find(i => i.token===token && i.status==="PENDING");
+  if (!inv) throw errors.expired("invite invalid/expired");
+  // caller should supply userId (created in user-service); simplified here
+  const { userId } = (req.body as any);
+  if (!userId) throw errors.validation("userId required");
+  const exists = Array.from(mems.values()).find(m => m.organizationId===inv.organizationId && m.userId===userId && m.status==="ACTIVE");
+  if (exists) throw errors.conflict("already a member");
+  const id = newId("mem");
+  const mem: Mem = { id, organizationId: inv.organizationId, userId, role: inv.role, status: "ACTIVE", createdAt: new Date().toISOString() };
+  mems.set(id, mem);
+  inv.status = "ACCEPTED";
+  return reply.send(mem);
+});
+
+app.get("/v1/health", async () => ({ ok: true }));
+
 const port = Number(process.env.PORT || 4002);
 app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
