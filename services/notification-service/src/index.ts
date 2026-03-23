@@ -76,5 +76,23 @@ async function sendEmail(req: EmailTplReq | EmailRawReq) {
   }
 }
 
+app.post<{ Body: SmsReq }>("/v1/notifications/sms", async (req, reply) => {
+  const outboxId = newId("out");
+  const res = await sendSms(req.body);
+  return reply.code(202).send({ outboxId, state: "queued", providerMsgId: res.providerMsgId });
+});
+
+app.post<{ Body: EmailTplReq|EmailRawReq }>("/v1/notifications/email", async (req, reply) => {
+  const outboxId = newId("out");
+  const res = await sendEmail(req.body as any);
+  return reply.code(202).send({ outboxId, state: "queued", providerMsgId: res.providerMsgId });
+});
+
+app.get("/v1/templates", async () => ({ items: Object.entries(TEMPLATES).map(([id, t]) => ({
+  id, channel: t.channel, dltTemplateId: t.dltTemplateId||null
+}))}));
+
+app.get("/v1/health", async () => ({ ok: true }));
+
 const port = Number(process.env.PORT || 4003);
 app.listen({ port, host: "0.0.0.0" }).catch(err => { log.error(err); process.exit(1); });
