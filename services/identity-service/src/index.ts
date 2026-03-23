@@ -15,6 +15,13 @@ const sessions = new Map<string, {
   sid: string; sub: string; org?: string|null; role: "SUPERADMIN"|"ORG_ADMIN"|"ORG_USER"; refresh: string; expires: number
 }>();
 
+// bootstrap superadmins (email+password kept simple for DEV)
+const superadmins = new Map<string, { id: string; email: string; password: string }>([
+  ["sanjai@x.com", { id: "usr_sa1", email: "sanjai@x.com", password: process.env.SA_SANJAI_PW || "changeme" }],
+  ["vimal@x.com",  { id: "usr_sa2", email: "vimal@x.com",  password: process.env.SA_VIMAL_PW  || "changeme" }],
+  ["nikhil@x.com", { id: "usr_sa3", email: "nikhil@x.com", password: process.env.SA_NIKHIL_PW || "changeme" }]
+]);
+
 // ---- helpers ----
 const NOTIFY_URL = process.env.NOTIFY_URL || "http://localhost:4003";
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
@@ -79,6 +86,18 @@ app.post("/v1/auth/login/verify", async (req, reply) => {
   const { accessToken, refreshToken } = issueTokens({ sub, org: rec.org, role, sid });
   sessions.set(sid, { sid, sub, org: rec.org, role, refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
   return reply.send({ accessToken, refreshToken, user: { id: sub }, organization: { id: rec.org }, role });
+});
+
+
+const ReqPwd = z.object({ email: z.string().email(), password: z.string().min(3) });
+app.post("/v1/auth/login/password", async (req, reply) => {
+  const { email, password } = ReqPwd.parse(req.body);
+  const sa = superadmins.get(email);
+  if (!sa || sa.password !== password) throw errors.forbidden("invalid credentials");
+  const sid = newId("sess");
+  const { accessToken, refreshToken } = issueTokens({ sub: sa.id, org: null, role: "SUPERADMIN", sid });
+  sessions.set(sid, { sid, sub: sa.id, org: null, role: "SUPERADMIN", refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+  return reply.send({ accessToken, refreshToken, user: { id: sa.id }, role: "SUPERADMIN" });
 });
 
 const port = Number(process.env.PORT || 4000);
