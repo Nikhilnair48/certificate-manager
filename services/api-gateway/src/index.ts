@@ -9,7 +9,13 @@ const app = Fastify({ logger: log });
 
 // internal service URLs
 const ID_URL = process.env.IDENTITY_URL || "http://localhost:4000";
+const USR_URL = process.env.USER_URL || "http://localhost:4001";
 const ORG_URL = process.env.ORG_URL || "http://localhost:4002";
+const NOTIFY_URL = process.env.NOTIFY_URL || "http://localhost:4003";
+const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
+
+// proxy helper
+const svc = (base:string) => axios.create({ baseURL: base, headers: { "x-service-key": SERVICE_KEY }});
 
 // /login — both stages
 app.post("/login", async (req, reply) => {
@@ -31,6 +37,19 @@ app.post("/organization", async (req, reply) => {
   const { name, tier } = z.object({ name: z.string(), tier: z.string().default("basic") }).parse(req.body);
   const { data } = await axios.post(`${ORG_URL}/v1/organizations`, { name, tier });
   return reply.code(201).send(data);
+});
+
+// create/promote admin in org
+app.post("/admin", async (req, reply) => {
+  const b = z.object({ organizationId: z.string(), email: z.string().email().optional(), phone: z.string().optional(), userId: z.string().optional() }).parse(req.body);
+  let userId = b.userId;
+  if (!userId) {
+    const { data: u } = await axios.post(`${USR_URL}/v1/users`, { email: b.email, phone: b.phone });
+    userId = u.id;
+  }
+  const { data: mem } = await axios.post(`${ORG_URL}/v1/organizations/${b.organizationId}/memberships`, { userId, role: "ORG_ADMIN" });
+  await svc(NOTIFY_URL).post("/v1/notifications/email", { to: b.email, templateId: "tmpl_org_admin_invite", params: { org: b.organizationId, link: "https://login.example.com" } });
+  return reply.code(201).send(mem);
 });
 
 const port = Number(process.env.PORT || 4004);
