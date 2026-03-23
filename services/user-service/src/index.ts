@@ -24,5 +24,39 @@ app.post("/v1/users", async (req, reply) => {
   return reply.code(201).send(user);
 });
 
+app.get("/v1/users/:id", async (req, reply) => {
+  const id = (req.params as any).id;
+  const u = users.get(id); if (!u) throw errors.notFound();
+  return reply.send(u);
+});
+
+app.get("/v1/users", async (req, reply) => {
+  const { phone, email } = req.query as any;
+  const items = Array.from(users.values()).filter(u =>
+    (!phone || u.phone === phone) && (!email || u.email === email));
+  return reply.send({ items, nextCursor: null });
+});
+
+const UserPatch = z.object({ email: z.string().email().optional(), status: z.enum(["ACTIVE","INACTIVE"]).optional() });
+app.patch("/v1/users/:id", async (req, reply) => {
+  const id = (req.params as any).id; const patch = UserPatch.parse(req.body);
+  const u = users.get(id); if (!u) throw errors.notFound();
+  if (patch.email && patch.email !== u.email) {
+    if (uniqueEmail.has(patch.email)) throw errors.conflict("email exists");
+    if (u.email) uniqueEmail.delete(u.email); uniqueEmail.add(patch.email); u.email = patch.email;
+  }
+  if (patch.status) u.status = patch.status;
+  u.updatedAt = new Date().toISOString();
+  return reply.send(u);
+});
+
+app.post("/v1/users/:id/deactivate", async (req, reply) => {
+  const id = (req.params as any).id; const u = users.get(id); if (!u) throw errors.notFound();
+  u.status = "INACTIVE"; u.updatedAt = new Date().toISOString();
+  return reply.send({ ok: true });
+});
+
+app.get("/v1/health", async () => ({ ok: true }));
+
 const port = Number(process.env.PORT || 4001);
 app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
