@@ -19,6 +19,8 @@ app.addHook("onRequest", async (req, reply) => {
 });
 
 type SmsReq = { to: string; templateId: string; params?: Record<string,string> };
+type EmailTplReq = { to: string; templateId: string; params?: Record<string,string> };
+type EmailRawReq = { to: string; subject: string; html?: string; text?: string };
 
 const TEMPLATES: Record<string, any> = {
   tmpl_otp_login: {
@@ -55,6 +57,23 @@ async function sendSms(req: SmsReq) {
     + `&dlttemplateid=${encodeURIComponent(tpl.dltTemplateId)}`;
   const r = await axios.get(url).catch(e => { throw errors.provider("SMSGatewayHub error", e.response?.data||e.message); });
   return { providerMsgId: r.data?.JobId || r.data?.MessageId || newId("sms") };
+}
+
+// Email via Zoho (DEV: log only; PROD: SMTP/API integration can go here)
+async function sendEmail(req: EmailTplReq | EmailRawReq) {
+  if ("templateId" in req) {
+    const tpl = TEMPLATES[req.templateId];
+    if (!tpl || tpl.channel !== "email") throw errors.validation("unknown email templateId");
+    const subject = tpl.subject(req.params || ({} as any));
+    const html = tpl.html(req.params || ({} as any));
+    if (process.env.EMAIL_MODE === "DEV") return { providerMsgId: `dev_${newId("mail")}`, subject, html };
+    // TODO: implement Zoho Mail API / SMTP
+    return { providerMsgId: newId("mail"), subject, html };
+  } else {
+    if (process.env.EMAIL_MODE === "DEV") return { providerMsgId: `dev_${newId("mail")}` };
+    // TODO: implement raw email via Zoho
+    return { providerMsgId: newId("mail") };
+  }
 }
 
 const port = Number(process.env.PORT || 4003);
