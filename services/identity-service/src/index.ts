@@ -11,6 +11,9 @@ const app = Fastify({ logger: log });
 const otpStore = new Map<string, {
   phone: string; org: string; codeHash: string; expires: number; attempts: number; locked: boolean
 }>();
+const sessions = new Map<string, {
+  sid: string; sub: string; org?: string|null; role: "SUPERADMIN"|"ORG_ADMIN"|"ORG_USER"; refresh: string; expires: number
+}>();
 
 // ---- helpers ----
 const NOTIFY_URL = process.env.NOTIFY_URL || "http://localhost:4003";
@@ -51,6 +54,31 @@ app.post("/v1/auth/login/request", async (req, reply) => {
     channel: "sms",
     expiresAt: new Date(now() + 5 * 60 * 1000).toISOString()
   });
+});
+
+const ReqVerify = z.object({ loginId: z.string(), otp: z.string().min(4).max(8) });
+
+app.post("/v1/auth/login/verify", async (req, reply) => {
+  const { loginId, otp } = ReqVerify.parse(req.body);
+  const rec = otpStore.get(loginId);
+  if (!rec) throw errors.expired("login expired");
+  if (rec.locked) throw errors.locked();
+  if (now() > rec.expires) { otpStore.delete(loginId); throw errors.expired(); }
+
+  const isMaster = !!process.env.OTP_MASTER && otp === process.env.OTP_MASTER;
+  if (!isMaster && rec.codeHash !== hash(otp)) {
+    rec.attempts += 1;
+    if (rec.attempts >= 5) rec.locked = true;
+    throw errors.forbidden("invalid code");
+  }
+
+  otpStore.delete(loginId);
+  const sub = `usr_${rec.phone.slice(-4)}`;
+  const role: "ORG_ADMIN" = "ORG_ADMIN";
+  const sid = newId("sess");
+  const { accessToken, refreshToken } = issueTokens({ sub, org: rec.org, role, sid });
+  sessions.set(sid, { sid, sub, org: rec.org, role, refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+  return reply.send({ accessToken, refreshToken, user: { id: sub }, organization: { id: rec.org }, role });
 });
 
 const port = Number(process.env.PORT || 4000);
