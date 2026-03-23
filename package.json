@@ -1,0 +1,18 @@
+{
+  "name": "backend-monorepo",
+  "private": true,
+  "workspaces": ["packages/*", "services/*"],
+  "scripts": {
+    "bootstrap": "npm --workspace packages/common-lib run build && node scripts/ensure-envs.mjs",
+    "dev:lib": "npm --workspace packages/common-lib run dev",
+    "dev:identity": "npm --workspace services/identity-service run dev",
+    "dev:user": "npm --workspace services/user-service run dev",
+    "dev:org": "npm --workspace services/organization-service run dev",
+    "dev:notify": "npm --workspace services/notification-service run dev",
+    "dev:gateway": "npm --workspace services/api-gateway run dev",
+    "dev": "npm run bootstrap && concurrently -k -n lib,identity,user,org,notify,gateway -c white,magenta,blue,yellow,green,cyan \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
