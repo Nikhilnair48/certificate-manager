@@ -100,5 +100,33 @@ app.post("/v1/auth/login/password", async (req, reply) => {
   return reply.send({ accessToken, refreshToken, user: { id: sa.id }, role: "SUPERADMIN" });
 });
 
+app.post("/v1/auth/refresh", async (req, reply) => {
+  const { refreshToken } = (req.body as any) || {};
+  if (!refreshToken) throw errors.validation("refreshToken required");
+  const { sid, sub } = verifyRefresh(refreshToken) as any;
+  const s = sessions.get(sid);
+  if (!s || s.refresh !== refreshToken) throw errors.forbidden("invalid session");
+  const { accessToken, refreshToken: newRefresh } = issueTokens({ sub, org: s.org ?? null, role: s.role, sid });
+  s.refresh = newRefresh;
+  return reply.send({ accessToken, refreshToken: newRefresh });
+});
+
+app.post("/v1/auth/logout", async (req, reply) => {
+  const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
+  const token = auth.replace(/^Bearer /i, "");
+  const claims = verifyAccess(token) as any;
+  sessions.delete(claims.sid);
+  return reply.send({ ok: true });
+});
+
+app.get("/v1/auth/me", async (req, reply) => {
+  const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
+  const token = auth.replace(/^Bearer /i, "");
+  const claims = verifyAccess(token) as any;
+  return reply.send({ user: { id: claims.sub }, organization: claims.org ? { id: claims.org } : null, role: claims.role });
+});
+
+app.get("/v1/health", async () => ({ ok: true }));
+
 const port = Number(process.env.PORT || 4000);
 app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
