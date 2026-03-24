@@ -7,12 +7,12 @@
   },
   "dependencies": {
     "@app/common-lib": "*",
-    "@fastify/formbody": "^7.4.0",
+    "@fastify/formbody": "^8.0.1",
     "axios": "^1.7.2",
     "dotenv": "^17.2.1",
-    "fastify": "^4.28.1",
-    "i": "^0.3.7",
-    "npm": "^11.5.2"
+    "fastify": "^5.5.0",
+    "nodemailer": "^6.9.14",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "tsx": "^4.17.0",
