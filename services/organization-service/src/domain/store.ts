@@ -6,7 +6,9 @@ const orgByName = new Set<string>();
 
 const memberships = new Map<string, Membership>();             // by membershipId
 const membershipsByOrg = new Map<string, Set<string>>();        // orgId -> membershipIds
-const membershipByOrgUser = new Map<string, string>();
+const membershipByOrgUser = new Map<string, string>();          // key: orgId|userId -> membershipId
+
+const invites = new Map<string, Invite>();
 
 function kOrgUser(orgId: string, userId: string) { return `${orgId}|${userId}`; }
 
@@ -83,5 +85,23 @@ export const MembershipStore = {
   getByOrgAndUser(orgId: string, userId: string) {
     const id = membershipByOrgUser.get(kOrgUser(orgId, userId));
     return id ? memberships.get(id)! : null;
+  },
+};
+
+export const InviteStore = {
+  create(orgId: string, email: string, role: Membership['role']) {
+    const id = newId('inv');
+    const token = newId('tok');
+    const inv: Invite = { id, organizationId: orgId, email, role, token, status: 'PENDING' };
+    invites.set(id, inv);
+    return inv;
+  },
+
+  accept(token: string, userId: string) {
+    const inv = Array.from(invites.values()).find(i => i.token === token && i.status === 'PENDING');
+    if (!inv) throw Object.assign(new Error('invite invalid/expired'), { statusCode: 410 });
+    const m = MembershipStore.add(inv.organizationId, userId, inv.role);
+    inv.status = 'ACCEPTED';
+    return m;
   },
 };
