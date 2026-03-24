@@ -1,1 +1,2 @@
-export const newId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+import { nanoid } from "nanoid";
+export const newId = (prefix: string, size = 10) => `${prefix}_${nanoid(size)}`;
