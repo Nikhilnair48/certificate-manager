@@ -4,6 +4,10 @@ import { Invite, LoginOtpChannel, Membership, Organization, SecurityPolicy } fro
 const orgs = new Map<string, Organization>();
 const orgByName = new Set<string>();
 
+const memberships = new Map<string, Membership>();             // by membershipId
+const membershipsByOrg = new Map<string, Set<string>>();        // orgId -> membershipIds
+const membershipByOrgUser = new Map<string, string>();
+
 function kOrgUser(orgId: string, userId: string) { return `${orgId}|${userId}`; }
 
 export const OrgStore = {
@@ -39,5 +43,45 @@ export const OrgStore = {
       (!filter?.status || o.status === filter.status)
     );
     return { items, nextCursor: null as null };
+  },
+};
+
+export const MembershipStore = {
+  add(orgId: string, userId: string, role: Membership['role'], loginFactorsRequired?: LoginOtpChannel[] | null) {
+    const existingId = membershipByOrgUser.get(kOrgUser(orgId, userId));
+    if (existingId) {
+      const existing = memberships.get(existingId)!;
+      if (existing.status === 'ACTIVE') throw Object.assign(new Error('already a member'), { statusCode: 409 });
+    }
+    const id = newId('mem'); const createdAt = new Date().toISOString();
+    const m: Membership = { id, organizationId: orgId, userId, role, status: 'ACTIVE', createdAt, loginFactorsRequired: loginFactorsRequired ?? null };
+    memberships.set(id, m);
+    if (!membershipsByOrg.has(orgId)) membershipsByOrg.set(orgId, new Set());
+    membershipsByOrg.get(orgId)!.add(id);
+    membershipByOrgUser.set(kOrgUser(orgId, userId), id);
+    return m;
+  },
+
+  getById(membershipId: string) { return memberships.get(membershipId) || null; },
+
+  list(orgId: string, filter?: { role?: Membership['role']; status?: Membership['status'] }) {
+    const ids = membershipsByOrg.get(orgId); if (!ids) return { items: [] as Membership[], nextCursor: null as null };
+    const items = Array.from(ids).map(id => memberships.get(id)!).filter(m =>
+      (!filter?.role || m.role === filter.role) &&
+      (!filter?.status || m.status === filter.status)
+    );
+    return { items, nextCursor: null as null };
+  },
+
+  patch(membershipId: string, patch: Partial<Pick<Membership, 'role' | 'status'>>) {
+    const m = memberships.get(membershipId); if (!m) return null;
+    if (patch.role) m.role = patch.role;
+    if (patch.status) m.status = patch.status;
+    return m;
+  },
+
+  getByOrgAndUser(orgId: string, userId: string) {
+    const id = membershipByOrgUser.get(kOrgUser(orgId, userId));
+    return id ? memberships.get(id)! : null;
   },
 };
