@@ -1,0 +1,145 @@
+openapi: 3.1.0
+info: {title: api-gateway (public façade), version: 1.0.0}
+servers: [{url: https://api.your-domain.test}]
+security: [{bearerAuth: []}]
+paths:
+  /login:
+    post:
+      summary: OTP login (request/verify) + MFA flow
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties: { stage: { const: request }, phone: { type: string }, organizationId: { type: string } }
+                  required: [stage, phone, organizationId]
+                - type: object
+                  properties: { stage: { const: request }, email: { type: string, format: email }, organizationId: { type: string } }
+                  required: [stage, email, organizationId]
+                - type: object
+                  properties: { stage: { const: verify }, loginId: { type: string }, otp: { type: string } }
+                  required: [stage, loginId, otp]
+                - type: object
+                  properties: { stage: { const: mfa.challenge }, mfaToken: { type: string }, type: { $ref: '#/components/schemas/MfaFactorType' } }
+                  required: [stage, mfaToken, type]
+                - type: object
+                  properties: { stage: { const: mfa.verify }, challengeId: { type: string }, code: { type: string } }
+                  required: [stage, challengeId, code]
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/LoginResult'
+                  - $ref: '#/components/schemas/MfaRequired'
+  /organization:
+    post:
+      summary: create organization (SUPERADMIN)
+      tags: [Organizations]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OrgCreate'}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Organization'}}}}
+  /admin:
+    post:
+      summary: create/promote admin in an org
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId]
+              properties:
+                organizationId: {type: string}
+                email: {type: string, format: email}
+                phone: {type: string}
+                userId: {type: string}
+                loginFactorsRequired:
+                  type: array
+                  description: 'OTP channels enforced for this membership; if both present, both must be verified at login.'
+                  items: { $ref: '#/components/schemas/LoginOtpChannel' }
+      responses:
+        '201': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Membership'}}}}
+  /user:
+    post:
+      summary: create user in an org
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId]
+              properties:
+                organizationId: {type: string}
+                email: {type: string, format: email}
+                phone: {type: string}
+                loginFactorsRequired:
+                  type: array
+                  description: 'OTP channels enforced for this membership; if both present, both must be verified at login.'
+                  items: { $ref: '#/components/schemas/LoginOtpChannel' }
+      responses:
+        '201': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Membership'}}}}
+  /forgot-password:
+    post:
+      summary: superadmin forgot password
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [email], properties: {email: {type: string, format: email}}}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Ok'}}}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  schemas:
+    Ok: {type: object, properties: {ok: {type: boolean}}, required: [ok]}
+    LoginResult:
+      type: object
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string}
+        user: {type: object, properties: {id: {type: string}}, required: [id]}
+        organization: {type: object, properties: {id: {type: string}}}
+        role: {type: string}
+    Organization: {type: object, properties: {id: {type: string}, name: {type: string}, tier: {type: string}, status: {type: string}}}
+    OrgCreate: {type: object, required: [name, tier], properties: {name: {type: string}, tier: {type: string}}}
+    Membership:
+      type: object
+      properties:
+        id: {type: string}
+        organizationId: {type: string}
+        userId: {type: string}
+        role: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+    MfaFactorType:
+      type: string
+      enum: [TOTP, SMS, EMAIL, BACKUP_CODE]
+    MfaFactor:
+      type: object
+      required: [type, status]
+      properties:
+        type: { $ref: '#/components/schemas/MfaFactorType' }
+        status: { type: string, enum: [ACTIVE, PENDING] }
+    MfaRequired:
+      type: object
+      required: [mfaRequired, mfaToken, factors]
+      properties:
+        mfaRequired: { type: boolean, const: true }
+        mfaToken: { type: string, description: short-lived JWT (mfa_pending) }
+        factors:
+          type: array
+          items: { $ref: '#/components/schemas/MfaFactor' }
+    LoginOtpChannel:
+      type: string
+      enum: [SMS, EMAIL]
