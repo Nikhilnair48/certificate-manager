@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info: {title: user-service API, version: 1.0.0}
+servers: [{url: https://user.your-domain.test}]
+security: [{bearerAuth: []}]
+paths:
+  /v1/users:
+    post:
+      summary: create user (no roles)
+      tags: [Users]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/UserCreate'}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    get:
+      summary: search users
+      tags: [Users]
+      parameters:
+        - in: query; name: phone; schema: {type: string}
+        - in: query; name: email; schema: {type: string, format: email}
+        - in: query; name: cursor; schema: {type: string}
+        - in: query; name: limit; schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/UserList'}}}}
+  /v1/users/{id}:
+    get:
+      summary: get user
+      tags: [Users]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      summary: update user (email/status)
+      tags: [Users]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/UserPatch'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+  /v1/users/{id}/deactivate:
+    post:
+      summary: deactivate user
+      tags: [Users]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Ok'}}}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  responses:
+    ValidationError: {description: validation error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Conflict: {description: conflict, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    NotFound: {description: not found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Ok: {type: object, required: [ok], properties: {ok: {type: boolean}}}
+    Error:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string}, message: {type: string}, details: {type: object}}
+    User:
+      type: object
+      required: [id, status]
+      properties:
+        id: {type: string}
+        phone: {type: string, nullable: true}
+        email: {type: string, format: email, nullable: true}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    UserCreate:
+      type: object
+      properties:
+        phone: {type: string}
+        email: {type: string, format: email}
+      anyOf:
+        - required: [phone]
+        - required: [email]
+    UserPatch:
+      type: object
+      properties:
+        email: {type: string, format: email}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
