@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info: {title: organization-service API, version: 1.0.0}
+servers: [{url: https://org.your-domain.test}]
+security: [{bearerAuth: []}]
+paths:
+  /v1/organizations:
+    post:
+      summary: create organization (SUPERADMIN)
+      tags: [Organizations]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OrgCreate'}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Organization'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    get:
+      summary: list organizations
+      tags: [Organizations]
+      parameters:
+        - in: query; name: tier; schema: {type: string}
+        - in: query; name: status; schema: {type: string, enum: [ACTIVE, SUSPENDED]}
+        - in: query; name: cursor; schema: {type: string}
+        - in: query; name: limit; schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationList'}}}}
+  /v1/organizations/{id}:
+    get:
+      summary: get organization
+      tags: [Organizations]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Organization'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      summary: update org (name/tier/status)
+      tags: [Organizations]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OrgPatch'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Organization'}}}}
+  /v1/organizations/{id}/memberships:
+    post:
+      summary: add user to org with role
+      tags: [Memberships]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/MembershipCreate'}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Membership'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    get:
+      summary: list members
+      tags: [Memberships]
+      parameters:
+        - in: path; name: id; required: true; schema: {type: string}
+        - in: query; name: role; schema: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        - in: query; name: status; schema: {type: string, enum: [ACTIVE, INACTIVE]}
+        - in: query; name: cursor; schema: {type: string}
+        - in: query; name: limit; schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/MembershipList'}}}}
+  /v1/organizations/{id}/memberships/{membershipId}:
+    patch:
+      summary: change role/status
+      tags: [Memberships]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {in: path, name: membershipId, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/MembershipPatch'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Membership'}}}}
+  /v1/organizations/{id}/invites:
+    post:
+      summary: create invite (email) for admin or user
+      tags: [Invites]
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/InviteCreate'}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Invite'}}}}
+  /v1/invites/{token}/accept:
+    post:
+      summary: accept invite → create membership
+      tags: [Invites]
+      parameters: [{in: path, name: token, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/InviteAccept'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Membership'}}}}
+        '410': {$ref: '#/components/responses/Expired'}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  responses:
+    Forbidden: {description: forbidden, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Conflict: {description: conflict, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    NotFound: {description: not found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Expired: {description: expired, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string}, message: {type: string}, details: {type: object}}
+    Role: {type: string, enum: [SUPERADMIN, ORG_ADMIN, ORG_USER]}
+    Organization:
+      type: object
+      required: [id, name, tier, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        tier: { type: string }
+        status: { type: string, enum: [ACTIVE, SUSPENDED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        securityPolicy:
+          type: object
+          properties:
+            requireMfaFor: { type: string, enum: [NONE, ADMINS_ONLY, ALL_USERS], default: NONE }
+            allowedFactors:
+              type: array
+              items: { type: string, enum: [TOTP, SMS, EMAIL, BACKUP_CODE] }
+              default: [TOTP, SMS, EMAIL]
+            backupCodesRequired: { type: boolean, default: false }
+    OrganizationList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Organization'}}
+        nextCursor: {type: string, nullable: true}
+    OrgCreate:
+      type: object
+      required: [name, tier]
+      properties: {name: {type: string}, tier: {type: string}}
+    OrgPatch:
+      type: object
+      properties:
+        name: { type: string }
+        tier: { type: string }
+        status: { type: string, enum: [ACTIVE, SUSPENDED] }
+        securityPolicy:
+          type: object
+          properties:
+            requireMfaFor: { type: string, enum: [NONE, ADMINS_ONLY, ALL_USERS] }
+            allowedFactors:
+              type: array
+              items: { type: string, enum: [TOTP, SMS, EMAIL, BACKUP_CODE] }
+            backupCodesRequired: { type: boolean }
+    Membership:
+      type: object
+      required: [id, organizationId, userId, role, status]
+      properties:
+        id: {type: string}
+        organizationId: {type: string}
+        userId: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+        createdAt: {type: string, format: date-time}
+        loginFactorsRequired:
+          type: array
+          items: { $ref: '#/components/schemas/LoginOtpChannel' }
+          nullable: true
+    MembershipCreate:
+      type: object
+      required: [userId, role]
+      properties:
+        userId: {type: string}
+        role: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        loginFactorsRequired:
+          type: array
+          items: { $ref: '#/components/schemas/LoginOtpChannel' }
+          description: 'If present, enforce OTP on these channels at login (e.g., ["SMS"], ["EMAIL"], or ["SMS","EMAIL"]).'
+    MembershipPatch:
+      type: object
+      properties:
+        role: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+        loginFactorsRequired:
+          type: array
+          items: { $ref: '#/components/schemas/LoginOtpChannel' }
+    MembershipList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Membership'}}
+        nextCursor: {type: string, nullable: true}
+    Invite:
+      type: object
+      required: [id, organizationId, email, role, status]
+      properties:
+        id: {type: string}
+        organizationId: {type: string}
+        email: {type: string, format: email}
+        role: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        status: {type: string, enum: [PENDING, ACCEPTED, EXPIRED, CANCELLED]}
+        sentAt: {type: string, format: date-time, nullable: true}
+    InviteCreate:
+      type: object
+      required: [email, role]
+      properties:
+        email: {type: string, format: email}
+        role: {type: string, enum: [ORG_ADMIN, ORG_USER]}
+        loginFactorsRequired:
+          type: array
+          items: { $ref: '#/components/schemas/LoginOtpChannel' }
+    InviteAccept:
+      type: object
+      required: [userId]
+      properties:
+        userId: {type: string}
+    LoginOtpChannel:
+      type: string
+      enum: [SMS, EMAIL]
