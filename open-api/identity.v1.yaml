@@ -1,0 +1,401 @@
+openapi: 3.1.0
+info:
+  title: identity-service API
+  version: 1.0.0
+servers:
+  - url: https://identity.your-domain.test
+security:
+  - bearerAuth: []
+paths:
+  /v1/auth/login/request:
+    post:
+      summary: start OTP login (phone or email)
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OtpLoginRequest'}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/OtpLoginStart'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /v1/auth/login/verify:
+    post:
+      summary: verify OTP and mint tokens
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/OtpLoginVerify'}}}
+      responses:
+        '200': {
+          description: ok,
+          content: {
+            application/json: {
+              schema: {
+                oneOf: [
+                  $ref: '#/components/schemas/LoginResult',
+                  $ref: '#/components/schemas/MfaRequired'
+                ]
+              }
+            }
+          }
+        }
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/AuthRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '410': {$ref: '#/components/responses/Expired'}
+        '423': {$ref: '#/components/responses/Locked'}
+  /v1/auth/login/password:
+    post:
+      summary: superadmin email+password login
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PasswordLogin'}}}
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/LoginResult'
+                  - $ref: '#/components/schemas/MfaRequired'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/auth/refresh:
+    post:
+      summary: rotate tokens using refresh token
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RefreshRequest'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/SessionTokens'}}}}
+        '401': {$ref: '#/components/responses/AuthRequired'}
+        '410': {$ref: '#/components/responses/Expired'}
+  /v1/auth/logout:
+    post:
+      summary: revoke a session
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content: {application/json: {schema: {$ref: '#/components/schemas/LogoutRequest'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Ok'}}}}
+        '401': {$ref: '#/components/responses/AuthRequired'}
+  /v1/auth/forgot-password:
+    post:
+      summary: superadmin forgot password
+      tags: [Password]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ForgotPassword'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Ok'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/auth/reset-password:
+    post:
+      summary: superadmin reset password
+      tags: [Password]
+      security: []
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ResetPassword'}}}
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Ok'}}}}
+        '410': {$ref: '#/components/responses/Expired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/auth/me:
+    get:
+      summary: whoami
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+  /v1/auth/mfa/challenge:
+    post:
+      summary: start an MFA challenge (returns challengeId; sends code if SMS/Email)
+      tags: [MFA]
+      security: []   # uses mfaToken in body, not bearer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, type]
+              properties:
+                mfaToken: { type: string }
+                type: { $ref: '#/components/schemas/MfaFactorType' }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId]
+                properties:
+                  challengeId: { type: string }
+                  channel: { type: string, nullable: true }
+  /v1/auth/mfa/verify:
+    post:
+      summary: verify MFA challenge and upgrade to full tokens
+      tags: [MFA]
+      security: []   # proves via challengeId+code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, code]
+              properties:
+                challengeId: { type: string }
+                code: { type: string }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionTokens' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410': { $ref: '#/components/responses/Expired' }
+  /v1/mfa/factors:
+    post:
+      summary: list enrolled MFA factors for current user
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { scope: { type: string, enum: [self] } }, required: [scope] }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MfaFactor' }
+  /v1/mfa/totp/enroll/request:
+    post:
+      summary: begin TOTP enrollment (returns secret + otpauth URI)
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauthUri]
+                properties:
+                  secret: { type: string }
+                  otpauthUri: { type: string }
+                  expiresAt: { type: string, format: date-time }
+  /v1/mfa/totp/enroll/verify:
+    post:
+      summary: verify TOTP enrollment
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MfaFactor' }
+  /v1/mfa/sms/enroll/request:
+    post:
+      summary: send SMS code and mark factor as PENDING
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } } }
+  /v1/mfa/sms/enroll/verify:
+    post:
+      summary: verify SMS factor
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/MfaFactor' } } } }
+  /v1/mfa/email/enroll/request:
+    post:
+      summary: send Email code and mark factor as PENDING
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Ok' } } } }
+  /v1/mfa/email/enroll/verify:
+    post:
+      summary: verify Email factor
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/MfaFactor' } } } }
+  /v1/mfa/backup-codes:
+    post:
+      summary: (re)generate backup codes (plaintext returned once)
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [codes]
+                properties:
+                  codes: { type: array, items: { type: string } }
+    get:
+      summary: list backup-code metadata (masked)
+      tags: [MFA]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  remaining: { type: integer }
+                  total: { type: integer }
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  responses:
+    ValidationError: {description: validation error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    AuthRequired: {description: auth required, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Forbidden: {description: forbidden, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    NotFound: {description: not found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    RateLimited: {description: rate limited, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Expired: {description: resource expired, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Locked: {description: locked, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Ok: {type: object, properties: {ok: {type: boolean}}, required: [ok]}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        details: {type: object, additionalProperties: true}
+    Role: {type: string, enum: [SUPERADMIN, ORG_ADMIN, ORG_USER]}
+    OtpLoginRequest:
+      type: object
+      properties:
+        phone: {type: string, description: E.164}
+        email: {type: string, format: email}
+        organizationId: {type: string}
+      anyOf:
+        - required: [phone, organizationId]
+        - required: [email, organizationId]
+    OtpLoginStart:
+      type: object
+      required: [loginId, channel, expiresAt]
+      properties:
+        loginId: {type: string}
+        channel: {type: string, enum: [sms, email]}
+        expiresAt: {type: string, format: date-time}
+    OtpLoginVerify:
+      type: object
+      required: [loginId, otp]
+      properties:
+        loginId: {type: string}
+        otp: {type: string, minLength: 4, maxLength: 8}
+    PasswordLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8}
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: {type: string}
+    LogoutRequest:
+      type: object
+      properties: {sessionId: {type: string}}
+    SessionTokens:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string}
+    LoginResult:
+      type: object
+      required: [accessToken, refreshToken, user, role]
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string}
+        user: {type: object, properties: {id: {type: string}}, required: [id]}
+        organization: {type: object, nullable: true, properties: {id: {type: string}}}
+        role: {$ref: '#/components/schemas/Role'}
+    ForgotPassword:
+      type: object
+      required: [email]
+      properties: {email: {type: string, format: email}}
+    ResetPassword:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: {type: string}
+        newPassword: {type: string, minLength: 12}
+    Me:
+      type: object
+      required: [user, role]
+      properties:
+        user: {type: object, properties: {id: {type: string}}}
+        organization: {type: object, nullable: true, properties: {id: {type: string}}}
+        role: {$ref: '#/components/schemas/Role'}
+    MfaFactorType:
+      type: string
+      enum: [TOTP, SMS, EMAIL, BACKUP_CODE]
+    MfaFactor:
+      type: object
+      required: [type, status]
+      properties:
+        type: { $ref: '#/components/schemas/MfaFactorType' }
+        status: { type: string, enum: [ACTIVE, PENDING] }
+    MfaRequired:
+      type: object
+      required: [mfaRequired, mfaToken, factors]
+      properties:
+        mfaRequired: { type: boolean, const: true }
+        mfaToken: { type: string, description: short-lived JWT (mfa_pending) }
+        factors:
+          type: array
+          items: { $ref: '#/components/schemas/MfaFactor' }
