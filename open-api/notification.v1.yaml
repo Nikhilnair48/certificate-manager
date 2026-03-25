@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info: {title: notification-service API, version: 1.0.0}
+servers: [{url: https://notify.your-domain.test}]
+security: [{serviceKey: []}]
+paths:
+  /v1/notifications/sms:
+    post:
+      summary: send SMS via provider (SMSGatewayHub)
+      tags: [SMS]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/SmsSendRequest'}}}
+      responses:
+        '202': {description: queued, content: {application/json: {schema: {$ref: '#/components/schemas/OutboxAck'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '502': {$ref: '#/components/responses/ProviderError'}
+  /v1/notifications/email:
+    post:
+      summary: send Email via Zoho (Mail API or SMTP)
+      tags: [Email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - {$ref: '#/components/schemas/EmailTemplateSend'}
+                - {$ref: '#/components/schemas/EmailRawSend'}
+      responses:
+        '202': {description: queued, content: {application/json: {schema: {$ref: '#/components/schemas/OutboxAck'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '502': {$ref: '#/components/responses/ProviderError'}
+  /v1/templates:
+    get:
+      summary: list templates
+      tags: [Templates]
+      responses:
+        '200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/TemplateList'}}}}
+  /v1/health:
+    get:
+      summary: healthcheck
+      responses: {'200': {description: ok}}
+components:
+  securitySchemes:
+    serviceKey: {type: apiKey, in: header, name: x-service-key}
+  responses:
+    ValidationError: {description: validation error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Forbidden: {description: forbidden, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    ProviderError: {description: provider error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string}, message: {type: string}, details: {type: object}}
+    OutboxAck:
+      type: object
+      required: [outboxId, state]
+      properties:
+        outboxId: {type: string}
+        state: {type: string, enum: [queued, sending, sent, failed]}
+    SmsSendRequest:
+      type: object
+      required: [to, templateId]
+      properties:
+        to: {type: string, description: E.164 phone}
+        templateId: {type: string}
+        params: {type: object, additionalProperties: true}
+    EmailTemplateSend:
+      type: object
+      required: [to, templateId]
+      properties:
+        to: {type: string, format: email}
+        templateId: {type: string}
+        params: {type: object}
+    EmailRawSend:
+      type: object
+      required: [to, subject]
+      properties:
+        to: {type: string, format: email}
+        subject: {type: string}
+        html: {type: string, nullable: true}
+        text: {type: string, nullable: true}
+    Template:
+      type: object
+      required: [id, channel, name]
+      properties:
+        id: {type: string}
+        channel: {type: string, enum: [sms, email]}
+        name: {type: string}
+        dltTemplateId: {type: string, nullable: true}
+        senderId: {type: string, nullable: true}
+    TemplateList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Template'}}
