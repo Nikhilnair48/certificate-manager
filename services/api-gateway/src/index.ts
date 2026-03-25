@@ -5,7 +5,7 @@ import { createLogger, errors } from "@app/common-lib";
 import { z } from "zod";
 
 const log = createLogger("gateway");
-const app = Fastify({ logger: log });
+const app = Fastify({ loggerInstance: log });
 
 // internal service URLs
 const ID_URL = process.env.IDENTITY_URL || "http://localhost:4000";
