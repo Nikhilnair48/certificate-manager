@@ -457,6 +457,160 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Memberships: Add (admin, BOTH)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('201 Created', ()=>pm.response.code===201);",
+									"const d = pm.response.json();",
+									"pm.environment.set('membershipId', d.id || '');",
+									"pm.environment.set('adminUserId', d.userId || '');"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": \"usr_1234\",\n  \"role\": \"ORG_ADMIN\",\n  \"loginFactorsRequired\": [\n    \"SMS\",\n    \"EMAIL\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations",
+								"{{orgId}}",
+								"memberships"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Memberships: List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations",
+								"{{orgId}}",
+								"memberships"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Memberships: Patch by membershipId",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships/{{membershipId}}",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations",
+								"{{orgId}}",
+								"memberships",
+								"{{membershipId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invites: Create (PENDING)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('201 Created', ()=>pm.response.code===201);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"role\": \"ORG_ADMIN\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{org_base}}/v1/organizations/{{orgId}}/invites",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations",
+								"{{orgId}}",
+								"invites"
+							]
+						},
+						"description": "Current in-memory impl may not expose invite token; accept step optional."
+					},
+					"response": []
 				}
 			]
 		}
