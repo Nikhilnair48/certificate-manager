@@ -51,6 +51,24 @@ app.post("/v1/certificates/issue", async (req, reply) => {
   }
 });
 
+// ---- Revoke ----
+const RevokeBody = z.object({
+  serial: z.string().min(1),
+  reason: z.string().optional(),
+});
+
+app.post("/v1/certificates/revoke", async (req, reply) => {
+  const { serial, reason } = RevokeBody.parse(req.body);
+  try {
+    const ca = await loadOrCreateCa();
+    await revokeCert(ca, serial, reason || "unspecified");
+    return reply.send({ ok: true });
+  } catch (e: any) {
+    log.error(e, "revoke failed");
+    throw errors.provider("revoke failed");
+  }
+});
+
 app.listen({ port: PORT, host: "0.0.0.0" })
   .then(() => log.info({ port: PORT }, "PKI service up"))
   .catch((err) => { log.error(err); process.exit(1); });
