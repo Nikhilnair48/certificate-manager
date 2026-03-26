@@ -387,6 +387,76 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Orgs: List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{org_base}}/v1/organizations?tier={{org_tier}}",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations"
+							],
+							"query": [
+								{
+									"key": "tier",
+									"value": "{{org_tier}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Orgs: Patch (securityPolicy)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"securityPolicy\": {\n    \"requireMfaFor\": \"ADMINS_ONLY\",\n    \"allowedFactors\": [\n      \"TOTP\",\n      \"SMS\",\n      \"EMAIL\"\n    ],\n    \"backupCodesRequired\": false\n  }\n}"
+						},
+						"url": {
+							"raw": "{{org_base}}/v1/organizations/{{orgId}}",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"organizations",
+								"{{orgId}}"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		}
