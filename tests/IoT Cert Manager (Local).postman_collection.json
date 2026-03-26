@@ -996,6 +996,111 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "API Gateway (http://localhost:4004)",
+			"item": [
+				{
+					"name": "Health (if exposed)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_base}}/v1/health",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login via Gateway – stage=request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);",
+									"const d = pm.response.json(); pm.environment.set('loginId', d.loginId || pm.environment.get('loginId') || '');"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"stage\": \"request\",\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"{{orgId}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{gateway_base}}/login",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login via Gateway – stage=verify",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('2xx', ()=>pm.response.code>=200 && pm.response.code<300);",
+									"const d = pm.response.json(); if (d.accessToken) pm.environment.set('accessToken', d.accessToken); if (d.refreshToken) pm.environment.set('refreshToken', d.refreshToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"stage\": \"verify\",\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp_master}}\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_base}}/login",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Optional helpers; routes may vary depending on your local wiring."
 		}
 	],
 	"auth": {
