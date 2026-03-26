@@ -720,6 +720,82 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Users: List (by email)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{user_base}}/v1/users?email={{admin_email}}",
+							"host": [
+								"{{user_base}}"
+							],
+							"path": [
+								"v1",
+								"users"
+							],
+							"query": [
+								{
+									"key": "email",
+									"value": "{{admin_email}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Users: Lookup (email/phone)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"phone\": \"{{admin_phone}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{user_base}}/v1/users/lookup",
+							"host": [
+								"{{user_base}}"
+							],
+							"path": [
+								"v1",
+								"users",
+								"lookup"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		}
