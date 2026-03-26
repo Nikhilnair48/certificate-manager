@@ -5,7 +5,6 @@
   "scripts": {
     "clean": "rm -rf packages/*/dist services/*/dist || true",
     "clean:node_modules": "rm -rf services/*/node_modules services/*/package-lock.json || true",
-    "install:services": "npm install -w services/api-gateway -w services/user-service -w services/identity-service -w services/notification-service -w services/organization-service",
     "bootstrap": "npm --workspace packages/common-lib run build && node scripts/ensure-envs.mjs",
     "dev:lib": "npm --workspace packages/common-lib run dev",
     "dev:identity": "npm --workspace services/identity-service run dev",
@@ -13,7 +12,10 @@
     "dev:org": "npm --workspace services/organization-service run dev",
     "dev:notify": "npm --workspace services/notification-service run dev",
     "dev:gateway": "npm --workspace services/api-gateway run dev",
-    "dev": "concurrently -k -n lib,identity,user,org,notify,gateway -c white,magenta,blue,yellow,green,cyan \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\""
+    "dev:watch": "concurrently -k -n lib,identity,user,org,notify,gateway -c white,magenta,blue,yellow,green,cyan \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\"",
+    "dev": "npm run clean && npm run bootstrap && npm run dev:watch",
+    "stop": "pkill -f 'tsx src/index.ts' || true && pkill -f 'tsc -w' || true",
+    "stop:hard": "pkill -9 -f 'tsx src/index.ts' || true && pkill -9 -f 'tsc -w' || true"
   },
   "devDependencies": {
     "concurrently": "^9.0.1"
