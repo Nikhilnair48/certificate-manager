@@ -6,6 +6,23 @@ import { errors } from "@app/common-lib";
 // npm i node-forge  (and optionally: npm i -D @types/node-forge)
 import forge from "node-forge";
 
+export type IssueInput = {
+  orgId: string;
+  deviceId: string;
+  csrPem: string;
+};
+
+export type IssueResult = {
+  certPem: string;
+  chainPem: string;
+  meta: {
+    serial: string;
+    notBefore: string;
+    notAfter: string;
+    issuer: string;
+  };
+};
+
 type CaContext = {
   rootCert: forge.pki.Certificate;
   rootKey: forge.pki.PrivateKey;
@@ -83,4 +100,100 @@ export async function loadOrCreateCa(): Promise<CaContext> {
     revoked: new Set<string>(),
   };
   return STATE.ca;
+}
+
+// -----------------------------------------------------------------------------
+// Issue from CSR (preserves SAN when present)
+// -----------------------------------------------------------------------------
+export async function issueFromCsr(ca: CaContext, input: IssueInput): Promise<IssueResult> {
+  const { orgId, deviceId, csrPem } = input;
+
+  if (!orgId || !deviceId || !csrPem) {
+    throw errors.validation("orgId, deviceId, csrPem are required");
+  }
+
+  let csr: forge.pki.CertificationRequest;
+  try {
+    csr = forge.pki.certificationRequestFromPem(csrPem);
+  } catch {
+    throw errors.validation("invalid CSR PEM");
+  }
+  if (!csr.verify()) {
+    throw errors.validation("CSR signature invalid");
+  }
+
+  // Create leaf cert
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = csr.publicKey;
+  cert.serialNumber = randomSerial();
+  const now = new Date();
+  cert.validity.notBefore = new Date(now.getTime() - 5 * 60 * 1000); // backdate a bit
+  cert.validity.notAfter = new Date(now.getTime() + 365 * 24 * 3600 * 1000); // 1 year
+
+  // Subject from CSR (fallback to device/org)
+  const subjectAttrs =
+    csr.subject?.attributes?.length
+      ? csr.subject.attributes
+      : [
+          { name: "commonName", value: `device:${deviceId}` },
+          { name: "organizationName", value: orgId },
+        ];
+  cert.setSubject(subjectAttrs);
+
+  // Issuer = Intermediate
+  cert.setIssuer(ca.interCert.subject.attributes);
+
+  // Copy SAN if present in CSR; add baseline EKUs/usages
+  const extReq = csr.getAttribute({ name: "extensionRequest" }) as
+    | { extensions?: forge.pki.CertificateExtension[] }
+    | undefined;
+
+  const requestedSAN = (extReq?.extensions || []).find((e) => e.name === "subjectAltName");
+
+  const baseExt: forge.pki.CertificateExtension[] = [
+    { name: "basicConstraints", cA: false },
+    {
+      name: "keyUsage",
+      digitalSignature: true,
+      keyEncipherment: true,
+      dataEncipherment: false,
+      keyAgreement: true,
+    },
+    {
+      name: "extKeyUsage",
+      serverAuth: true,
+      clientAuth: true,
+    },
+    {
+      name: "authorityKeyIdentifier",
+      keyIdentifier: true,
+      authorityCertIssuer: true,
+      serialNumber: ca.interCert.serialNumber,
+    },
+    { name: "subjectKeyIdentifier" },
+  ];
+
+  cert.setExtensions(requestedSAN ? [requestedSAN, ...baseExt] : baseExt);
+
+  // Sign with Intermediate
+  cert.sign(ca.interKey, forge.md.sha256.create());
+
+  const certPem = forge.pki.certificateToPem(cert);
+  const meta = {
+    serial: cert.serialNumber,
+    notBefore: cert.validity.notBefore.toISOString(),
+    notAfter: cert.validity.notAfter.toISOString(),
+    issuer: ca.interCN,
+  };
+
+  return { certPem, chainPem: ca.chainPem, meta };
+}
+
+// -----------------------------------------------------------------------------
+// Utils
+// -----------------------------------------------------------------------------
+function randomSerial(lenBytes = 3): string {
+  // short hex (e.g., 5–6 chars) for readability in demos
+  const bytes = forge.random.getBytesSync(lenBytes);
+  return Buffer.from(bytes, "binary").toString("hex");
 }
