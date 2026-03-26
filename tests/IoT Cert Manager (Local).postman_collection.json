@@ -230,6 +230,93 @@
 				}
 			],
 			"description": "Direct calls to identity-service for login/refresh/me/health."
+		},
+		{
+			"name": "Organization Service (http://localhost:4002)",
+			"item": [
+				{
+					"name": "_internal (s2s)",
+					"item": [
+						{
+							"name": "Membership by userId",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{org_base}}/v1/_s2s/organizations/{{orgId}}/memberships/by-user/{{adminUserId}}",
+									"host": [
+										"{{org_base}}"
+									],
+									"path": [
+										"v1",
+										"_s2s",
+										"organizations",
+										"{{orgId}}",
+										"memberships",
+										"by-user",
+										"{{adminUserId}}"
+									]
+								}
+							},
+							"response": []
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.add({key: \"x-service-key\", value: \"{{service_key}}\"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{org_base}}/v1/health",
+							"host": [
+								"{{org_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"auth": {
