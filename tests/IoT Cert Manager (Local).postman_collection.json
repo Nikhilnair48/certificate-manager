@@ -1,0 +1,148 @@
+{
+	"info": {
+		"_postman_id": "bcd344fb-544a-432a-a2aa-fed768b35738",
+		"name": "IoT Cert Manager (Local)",
+		"description": "End-to-end requests for the local microservices: identity, organization, user, notification, and (optionally) the API gateway.\n\nNotes:\n- Collection-level auth uses Bearer {{accessToken}}. Public routes disable auth.\n- Internal S2S routes require header x-service-key: {{service_key}} (set at folder level).\n- OTP master code is {{otp_master}} for DEV.\n- Start by creating an organization, then add a membership for your admin, then do OTP login.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "366347"
+	},
+	"item": [
+		{
+			"name": "Identity Service (http://localhost:4000)",
+			"item": [
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{identity_base}}/v1/health",
+							"host": [
+								"{{identity_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Auth: Login (OTP) – Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);",
+									"const data = pm.response.json();",
+									"pm.environment.set('loginId', data.loginId || '');"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"org_c-X-JQOKkq\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{identity_base}}/v1/auth/login/request",
+							"host": [
+								"{{identity_base}}"
+							],
+							"path": [
+								"v1",
+								"auth",
+								"login",
+								"request"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Auth: Login (OTP) – Verify",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);",
+									"const d = pm.response.json();",
+									"pm.environment.set('accessToken', d.accessToken || '');",
+									"pm.environment.set('refreshToken', d.refreshToken || '');",
+									"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp_master}}\"\n}"
+						},
+						"url": {
+							"raw": "{{identity_base}}/v1/auth/login/verify",
+							"host": [
+								"{{identity_base}}"
+							],
+							"path": [
+								"v1",
+								"auth",
+								"login",
+								"verify"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Direct calls to identity-service for login/refresh/me/health."
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{accessToken}}",
+				"type": "string"
+			}
+		]
+	}
+}
