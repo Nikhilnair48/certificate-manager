@@ -31,6 +31,26 @@ app.addHook("onRequest", async (req) => {
   }
 });
 
+// ---- Issue from CSR ----
+const IssueBody = z.object({
+  orgId: z.string().min(1),
+  deviceId: z.string().min(1),
+  csrPem: z.string().min(1),
+});
+
+app.post("/v1/certificates/issue", async (req, reply) => {
+  const { orgId, deviceId, csrPem } = IssueBody.parse(req.body);
+  try {
+    const ca = await loadOrCreateCa();
+    const res = await issueFromCsr(ca, { orgId, deviceId, csrPem });
+    return reply.send(res);
+  } catch (e: any) {
+    if (e?.code === "VALIDATION_ERROR") throw errors.validation(e.message);
+    log.error(e, "issue failed");
+    throw errors.provider("issue failed");
+  }
+});
+
 app.listen({ port: PORT, host: "0.0.0.0" })
   .then(() => log.info({ port: PORT }, "PKI service up"))
   .catch((err) => { log.error(err); process.exit(1); });
