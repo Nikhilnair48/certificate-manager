@@ -190,6 +190,25 @@ export async function issueFromCsr(ca: CaContext, input: IssueInput): Promise<Is
 }
 
 // -----------------------------------------------------------------------------
+// Revoke + CRL (JSON for PoC)
+// -----------------------------------------------------------------------------
+export async function revoke(ca: CaContext, serial: string, _reason?: string): Promise<void> {
+  if (!serial) throw errors.validation("serial required");
+  ca.revoked.add(serial);
+}
+
+export async function crlJson(): Promise<{ revokedSerials: string[] }> {
+  const ca = await loadOrCreateCa();
+  return { revokedSerials: Array.from(ca.revoked) };
+}
+
+// Optional helper if you want to expose the PEM bundle easily
+export async function getChainPem(): Promise<string> {
+  const ca = await loadOrCreateCa();
+  return ca.chainPem;
+}
+
+// -----------------------------------------------------------------------------
 // Utils
 // -----------------------------------------------------------------------------
 function randomSerial(lenBytes = 3): string {
