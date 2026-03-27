@@ -17,7 +17,12 @@
     "dev:watch": "concurrently -k -n lib,identity,user,org,notify,gateway,pki,registrar -c white,magenta,blue,yellow,green,cyan,red,orange \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\" \"npm:dev:pki\" \"npm:dev:registrar\"",
     "dev": "npm run clean && npm run bootstrap && npm run dev:watch",
     "stop": "pkill -f 'tsx src/index.ts' || true && pkill -f 'tsc -w' || true",
-    "stop:hard": "pkill -9 -f 'tsx src/index.ts' || true && pkill -9 -f 'tsc -w' || true"
+    "stop:hard": "pkill -9 -f 'tsx src/index.ts' || true && pkill -9 -f 'tsc -w' || true",
+    "docker:up": "docker compose up -d postgres redis adminer",
+    "docker:down": "docker compose down",
+    "docker:reset": "docker compose down -v",
+    "db:migrate": "docker compose exec -T postgres psql -U ${PGUSER:-app} -d ${PGDATABASE:-iot_cert_mgr} -f /migrations/0001_init.sql",
+    "db:psql": "docker compose exec -it postgres psql -U ${PGUSER:-app} -d ${PGDATABASE:-iot_cert_mgr}"
   },
   "devDependencies": {
     "concurrently": "^9.0.1"
