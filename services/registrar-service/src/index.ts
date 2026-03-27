@@ -53,6 +53,26 @@ app.post("/v1/manual/issue", async (req, reply) => {
   }
 });
 
+app.post("/v1/manual/revoke", async (req, reply) => {
+  const body = (req.body as any) || {};
+  if (!body.serial) throw errors.validation("serial required");
+  try {
+    const r = await axios.post(
+      `${PKI_URL}/v1/certificates/revoke`,
+      { serial: body.serial, reason: body.reason || "unspecified" },
+      { headers: { "x-service-key": SERVICE_KEY } }
+    );
+    return reply.send(r.data);
+  } catch (e: any) {
+    throw errors.provider(e.message || "upstream pki error");
+  }
+});
+
+// BRSKI + Enroll
+app.register(brskiStart);
+app.register(brskiEnroll);
+app.register(devicesGet);
+
 
 app.listen({ port: PORT, host: "0.0.0.0" })
   .catch(err => { log.error(err); process.exit(1); });
