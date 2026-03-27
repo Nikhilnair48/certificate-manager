@@ -36,3 +36,23 @@ export async function recordIssued(row: IssuedRow): Promise<void> {
     row.chainPem,
   ]);
 }
+
+export async function recordRevocation(serial: string, reason: string): Promise<void> {
+  const sql = `
+    UPDATE device_certificates
+       SET revoked_at = now(), revocation_reason = $2
+     WHERE serial = $1
+  `;
+  await query(sql, [serial, reason]);
+}
+
+export async function listRevokedSerials(): Promise<string[]> {
+  const sql = `
+    SELECT serial
+      FROM device_certificates
+     WHERE revoked_at IS NOT NULL
+     ORDER BY revoked_at DESC
+  `;
+  const { rows } = await query(sql);
+  return rows.map(r => r.serial);
+}
