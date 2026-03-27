@@ -10,14 +10,15 @@ export type MfaTokenPayload = {
 };
 
 const SECRET: Secret = (process.env.ACCESS_SECRET ?? "dev_access");
-const TTL: SignOptions["expiresIn"] = (process.env.MFA_TOKEN_TTL ?? "10m") as SignOptions["expiresIn"];
+const TTL: SignOptions["expiresIn"] =
+  (process.env.MFA_TOKEN_TTL ?? "10m") as SignOptions["expiresIn"];
 
 /** Mint short-lived MFA token */
 export function mintMfaToken(p: Omit<MfaTokenPayload, "state">) {
+  // Keep `sub` only in the payload; DO NOT also set `subject` in options.
   const payload: MfaTokenPayload = { ...p, state: "mfa_pending" };
   return jwt.sign(payload, SECRET, {
     expiresIn: TTL,
-    subject: p.sub,
     audience: "mfa",
     jwtid: `mfa_${Date.now()}`,
   });
