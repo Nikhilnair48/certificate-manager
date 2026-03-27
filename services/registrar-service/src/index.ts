@@ -1,0 +1,58 @@
+import "dotenv/config";
+import Fastify from "fastify";
+import axios from "axios";
+import { z } from "zod";
+import { createLogger, errors } from "@app/common-lib";
+import { assertS2S } from "@app/common-lib";
+
+const log = createLogger("registrar");
+const app = Fastify({ loggerInstance: log });
+
+import brskiStart from "./routes/brski.start.route.js";
+import brskiEnroll from "./routes/brski.enroll.route.js";
+import devicesGet from "./routes/devices.get.route.js";
+
+const PORT = Number(process.env.PORT || 4011);
+const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
+const PKI_URL = process.env.PKI_URL || "http://localhost:4010";
+
+
+app.get("/v1/health", async () => ({ ok: true }));
+
+// Admin/API-only entry to mint a device cert from a CSR (manual fallback).
+// For now, protect via service-key header (you can layer RBAC later).
+const ManualIssueSchema = z.object({
+  orgId: z.string().min(1),
+  deviceId: z.string().min(1),
+  csrPem: z.string().min(1)
+});
+
+app.addHook("onRequest", async (req) => {
+  const p = req.routerPath || req.url || "";
+  const needsKey = p.startsWith("/v1/manual/");
+  if (needsKey) {
+    assertS2S(req, SERVICE_KEY);
+  }
+});
+
+app.post("/v1/manual/issue", async (req, reply) => {
+  const { orgId, deviceId, csrPem } = ManualIssueSchema.parse(req.body);
+
+  try {
+    const r = await axios.post(
+      `${PKI_URL}/v1/certificates/issue`,
+      { orgId, deviceId, csrPem },
+      { headers: { "x-service-key": SERVICE_KEY } }
+    );
+    // Return cert + chain to caller (console, etc.)
+    return reply.send(r.data);
+  } catch (e: any) {
+    const status = e?.response?.status;
+    if (status === 400) throw errors.validation(e.response?.data?.message || "issue failed");
+    throw errors.provider(e.message || "upstream pki error");
+  }
+});
+
+
+app.listen({ port: PORT, host: "0.0.0.0" })
+  .catch(err => { log.error(err); process.exit(1); });
