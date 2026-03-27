@@ -4,6 +4,7 @@ import axios from "axios";
 import { z } from "zod";
 import { createLogger, errors } from "@app/common-lib";
 import { assertS2S } from "@app/common-lib";
+import multipart from "@fastify/multipart";
 
 const log = createLogger("registrar");
 const app = Fastify({ loggerInstance: log });
@@ -11,6 +12,7 @@ const app = Fastify({ loggerInstance: log });
 import brskiStart from "./routes/brski.start.route.js";
 import brskiEnroll from "./routes/brski.enroll.route.js";
 import devicesGet from "./routes/devices.get.route.js";
+import manualBulk from "./routes/manual.bulk.route.js";
 
 const PORT = Number(process.env.PORT || 4011);
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
@@ -73,6 +75,12 @@ app.register(brskiStart);
 app.register(brskiEnroll);
 app.register(devicesGet);
 
+app.register(multipart, {
+  attachFieldsToBody: false,
+  limits: { files: 1, fileSize: (Number(process.env.BULK_MAX_BYTES) || 10 * 1024 * 1024) },
+});
+
+app.register(manualBulk);
 
 app.listen({ port: PORT, host: "0.0.0.0" })
   .catch(err => { log.error(err); process.exit(1); });
