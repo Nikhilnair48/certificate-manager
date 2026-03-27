@@ -12,7 +12,9 @@
     "dev:org": "npm --workspace services/organization-service run dev",
     "dev:notify": "npm --workspace services/notification-service run dev",
     "dev:gateway": "npm --workspace services/api-gateway run dev",
-    "dev:watch": "concurrently -k -n lib,identity,user,org,notify,gateway -c white,magenta,blue,yellow,green,cyan \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\"",
+    "dev:pki": "npm --workspace services/pki-service run dev",
+    "dev:registrar": "npm --workspace services/registrar-service run dev",
+    "dev:watch": "concurrently -k -n lib,identity,user,org,notify,gateway,pki,registrar -c white,magenta,blue,yellow,green,cyan,red,orange \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\" \"npm:dev:pki\" \"npm:dev:registrar\"",
     "dev": "npm run clean && npm run bootstrap && npm run dev:watch",
     "stop": "pkill -f 'tsx src/index.ts' || true && pkill -f 'tsc -w' || true",
     "stop:hard": "pkill -9 -f 'tsx src/index.ts' || true && pkill -9 -f 'tsc -w' || true"
@@ -23,6 +25,7 @@
   "overrides": {
     "fastify": "^5.5.0",
     "fastify-plugin": "^5.0.1",
-    "@fastify/formbody": "^8.0.1"
+    "@fastify/formbody": "^8.0.1",
+    "@fastify/multipart": "^9.0.3"
   }
 }
