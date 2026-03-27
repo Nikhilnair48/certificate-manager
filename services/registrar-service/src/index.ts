@@ -2,9 +2,10 @@ import "dotenv/config";
 import Fastify from "fastify";
 import axios from "axios";
 import { z } from "zod";
-import { createLogger, errors } from "@app/common-lib";
-import { assertS2S } from "@app/common-lib";
+import { createLogger, errors, assertS2S } from "@app/common-lib";
 import multipart from "@fastify/multipart";
+
+import { initDb } from "./db.js";
 
 const log = createLogger("registrar");
 const app = Fastify({ loggerInstance: log });
@@ -18,11 +19,9 @@ const PORT = Number(process.env.PORT || 4011);
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
 const PKI_URL = process.env.PKI_URL || "http://localhost:4010";
 
-
 app.get("/v1/health", async () => ({ ok: true }));
 
 // Admin/API-only entry to mint a device cert from a CSR (manual fallback).
-// For now, protect via service-key header (you can layer RBAC later).
 const ManualIssueSchema = z.object({
   orgId: z.string().min(1),
   deviceId: z.string().min(1),
@@ -39,14 +38,12 @@ app.addHook("onRequest", async (req) => {
 
 app.post("/v1/manual/issue", async (req, reply) => {
   const { orgId, deviceId, csrPem } = ManualIssueSchema.parse(req.body);
-
   try {
     const r = await axios.post(
       `${PKI_URL}/v1/certificates/issue`,
       { orgId, deviceId, csrPem },
       { headers: { "x-service-key": SERVICE_KEY } }
     );
-    // Return cert + chain to caller (console, etc.)
     return reply.send(r.data);
   } catch (e: any) {
     const status = e?.response?.status;
@@ -70,17 +67,20 @@ app.post("/v1/manual/revoke", async (req, reply) => {
   }
 });
 
-// BRSKI + Enroll
+// Register core routes
 app.register(brskiStart);
 app.register(brskiEnroll);
 app.register(devicesGet);
 
-app.register(multipart, {
+// Multipart for bulk endpoint
+await app.register(multipart, {
   attachFieldsToBody: false,
   limits: { files: 1, fileSize: (Number(process.env.BULK_MAX_BYTES) || 10 * 1024 * 1024) },
 });
 
 app.register(manualBulk);
 
-app.listen({ port: PORT, host: "0.0.0.0" })
+// Boot
+initDb()
+  .then(() => app.listen({ port: PORT, host: "0.0.0.0" }))
   .catch(err => { log.error(err); process.exit(1); });
