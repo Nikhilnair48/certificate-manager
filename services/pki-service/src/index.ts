@@ -17,20 +17,19 @@ app.get('/v1/health', async () => {
   return { ok: true, db };
 });
 
-// Public CRL (JSON view for PoC)
-app.get("/v1/crl.json", async () => crlJson());
+// Public CRL endpoint (JSON view for now)
+app.get('/v1/crl.json', async () => crlJson());
 
-// Handy for local testing (returns Intermediate + Root in PEM)
-app.get("/v1/chain.pem", async (_req, reply) => {
-  const pem = await getChainPem();
-  reply.header("content-type", "application/x-pem-file");
-  return reply.send(pem);
+// Optional: simple PEM bundle of the chain (helpful for tests)
+app.get('/v1/chain.pem', async (_req, reply) => {
+  reply.header('content-type', 'application/x-pem-file');
+  return reply.send(getChainPem());
 });
 
 // S2S guard only for /v1/certificates/*
-app.addHook("onRequest", async (req) => {
-  const p = req.routerPath || req.url || "";
-  if (p.startsWith("/v1/certificates/")) {
+app.addHook('onRequest', async (req) => {
+  const p = (req.routerPath || req.url || '');
+  if (p.startsWith('/v1/certificates/')) {
     assertS2S(req, SERVICE_KEY);
   }
 });
@@ -42,16 +41,16 @@ const IssueBody = z.object({
   csrPem: z.string().min(1),
 });
 
-app.post("/v1/certificates/issue", async (req, reply) => {
+app.post('/v1/certificates/issue', async (req, reply) => {
   const { orgId, deviceId, csrPem } = IssueBody.parse(req.body);
   try {
-    const ca = await loadOrCreateCa();
+    const ca = await loadOrCreateCa(); // in-memory/dev CA bootstrap
     const res = await issueFromCsr(ca, { orgId, deviceId, csrPem });
     return reply.send(res);
   } catch (e: any) {
-    if (e?.code === "VALIDATION_ERROR") throw errors.validation(e.message);
-    log.error(e, "issue failed");
-    throw errors.provider("issue failed");
+    if (e?.code === 'VALIDATION_ERROR') throw errors.validation(e.message);
+    log.error(e, 'issue failed');
+    throw errors.provider('issue failed');
   }
 });
 
