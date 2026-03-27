@@ -1,17 +1,21 @@
-import "dotenv/config";
-import Fastify from "fastify";
-import { z } from "zod";
-import { createLogger, errors, assertS2S } from "@app/common-lib";
-import { loadOrCreateCa, issueFromCsr, revoke as revokeCert, crlJson, getChainPem } from "./ca.js";
+import 'dotenv/config';
+import Fastify from 'fastify';
+import { z } from 'zod';
+import { createLogger, errors, assertS2S } from '@app/common-lib';
+import { loadOrCreateCa, issueFromCsr, revoke as revokeCert, crlJson, getChainPem } from './ca.js';
+import { dbHealthCheck } from './db.js';
 
-const log = createLogger("pki");
+const log = createLogger('pki');
 const app = Fastify({ loggerInstance: log });
 
 const PORT = Number(process.env.PORT || 4010);
-const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
+const SERVICE_KEY = process.env.SERVICE_KEY || 'dev-service-key';
 
-// Health
-app.get("/v1/health", async () => ({ ok: true }));
+// Healthy?
+app.get('/v1/health', async () => {
+  const db = await dbHealthCheck();
+  return { ok: true, db };
+});
 
 // Public CRL (JSON view for PoC)
 app.get("/v1/crl.json", async () => crlJson());
