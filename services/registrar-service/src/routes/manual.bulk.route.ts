@@ -1,98 +1,80 @@
-import type { FastifyPluginAsync } from "fastify";
-import multipart from "@fastify/multipart";
+import type { FastifyInstance } from "fastify";
+import { createLogger, errors, s2sHeaders } from "@app/common-lib";
 import axios from "axios";
-import JSZip from "jszip";
 import { parse } from "csv-parse/sync";
-import { errors } from "@app/common-lib";
+import { ZipFile } from "yazl";
+import stream from "node:stream";
 
-type CsvRow = { device_id: string; org_id: string; csr_b64: string };
+const log = createLogger("registrar");
 
-function streamToString(stream: NodeJS.ReadableStream): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    stream.on("data", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
-    stream.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    stream.on("error", reject);
-  });
-}
+type Row = { device_id: string; org_id: string; csr_b64: string };
 
-const route: FastifyPluginAsync = async (app) => {
-  // ensure multipart is registered (idempotent)
-  if (!(app as any).hasPlugin || !(app as any).hasPlugin("@fastify/multipart")) {
-    await app.register(multipart, {
-      attachFieldsToBody: false,
-      limits: { files: 1, fileSize: (Number(process.env.BULK_MAX_BYTES) || 10 * 1024 * 1024) }, // 10MB default
-    });
-  }
-
+export default async function route(app: FastifyInstance) {
   app.post("/v1/manual/bulk/issue", async (req, reply) => {
-    const file = await (req as any).file();
-    if (!file) throw errors.validation('multipart field "csv" (text/csv) is required');
-    if (file.fieldname !== "csv") throw errors.validation('expected field name "csv"');
+    const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
+    const PKI_URL = process.env.PKI_URL || "http://localhost:4010";
+    const provided = (req.headers["x-service-key"] as string) || "";
+    if (!SERVICE_KEY || provided !== SERVICE_KEY) throw errors.forbidden("invalid service key");
 
-    const csvText = await streamToString(file.file);
+    const mp = await req.file({ limits: { fileSize: Number(process.env.BULK_MAX_BYTES || 10 * 1024 * 1024) } });
+    if (!mp) throw errors.validation("csv file field 'csv' required");
+    if (mp.fieldname !== "csv") throw errors.validation("field must be named 'csv'");
+    const buf = await mp.toBuffer();
+    const text = buf.toString("utf8");
 
-    let rows: CsvRow[] = [];
+    let recs: Row[];
     try {
-      rows = parse(csvText, { columns: true, skip_empty_lines: true, trim: true }) as CsvRow[];
+      const rows = parse(text, { columns: true, skip_empty_lines: true, trim: true });
+      recs = rows.map((r: any) => ({
+        device_id: String(r.device_id || r.deviceId || "").trim(),
+        org_id: String(r.org_id || r.orgId || "").trim(),
+        csr_b64: String(r.csr_b64 || r.csr || "").trim(),
+      }));
     } catch {
       throw errors.validation("invalid CSV");
     }
 
-    const PKI_URL = process.env.PKI_URL || "http://localhost:4010";
-    const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
+    // Prepare ZIP stream
+    const zip = new ZipFile();
+    reply.header("Content-Type", "application/zip");
+    reply.header("Content-Disposition", 'attachment; filename="cert-bundle.zip"');
+    zip.outputStream.pipe(reply.raw);
 
-    const zip = new JSZip();
     const results: string[] = ["device_id,org_id,status,serial,message"];
 
-    for (const row of rows) {
-      const deviceId = row.device_id?.trim();
-      const orgId = row.org_id?.trim();
-      const b64 = row.csr_b64?.trim();
-
-      if (!deviceId || !orgId || !b64) {
-        results.push(`${deviceId || ""},${orgId || ""},REJECTED,,missing required fields`);
+    for (const r of recs) {
+      if (!r.device_id || !r.org_id || !r.csr_b64) {
+        results.push(`${r.device_id},${r.org_id},ERROR,,missing fields`);
         continue;
       }
-
-      // decode CSR
-      let csrPem: string;
       try {
-        csrPem = Buffer.from(b64, "base64").toString("utf8");
-        if (!/-----BEGIN CERTIFICATE REQUEST-----/.test(csrPem)) {
-          throw new Error("csr_b64 not PEM");
-        }
-      } catch {
-        results.push(`${deviceId},${orgId},REJECTED,,invalid csr_b64`);
-        continue;
-      }
-
-      // call PKI
-      try {
-        const r = await axios.post(
+        const csrPem = Buffer.from(r.csr_b64, "base64").toString("utf8");
+        const resp = await axios.post(
           `${PKI_URL}/v1/certificates/issue`,
-          { orgId, deviceId, csrPem },
-          { headers: { "x-service-key": SERVICE_KEY } }
+          { orgId: r.org_id, deviceId: r.device_id, csrPem },
+          { headers: s2sHeaders(SERVICE_KEY) }
         );
-        const { certPem, chainPem, meta } = r.data || {};
-        const dir = zip.folder(deviceId)!;
-        dir.file("device.crt", certPem);
-        dir.file("chain.pem", chainPem);
-        results.push(`${deviceId},${orgId},ISSUED,${meta?.serial || ""},ok`);
+        const { certPem, chainPem, meta } = resp.data as any;
+        const dir = `${r.device_id}/`;
+        zip.addBuffer(Buffer.from(certPem, "utf8"), `${dir}device.crt`);
+        zip.addBuffer(Buffer.from(chainPem, "utf8"), `${dir}chain.pem`);
+        results.push(`${r.device_id},${r.org_id},ISSUED,${meta?.serial || ""},ok`);
       } catch (e: any) {
-        const msg = e?.response?.data?.message || e?.message || "issue failed";
-        results.push(`${deviceId},${orgId},REJECTED,,${msg.replace(/[\r\n,]+/g, " ")}`);
+        const msg = e?.response?.data?.message || e?.message || "error";
+        results.push(`${r.device_id},${r.org_id},ERROR,,${msg.replaceAll(",", " ")}`);
       }
     }
 
-    zip.file("results.csv", results.join("\n"));
+    const resultsCsv = results.join("\n");
+    zip.addBuffer(Buffer.from(resultsCsv, "utf8"), "results.csv");
 
-    const buf = await zip.generateAsync({ type: "nodebuffer" });
-    reply
-      .header("Content-Type", "application/zip")
-      .header("Content-Disposition", 'attachment; filename="cert-bundle.zip"')
-      .send(buf);
+    // Finalize the archive and stream to client
+    await new Promise<void>((resolve, reject) => {
+      zip.outputStream.once("error", reject);
+      zip.outputStream.once("end", resolve);
+      zip.end();
+    });
+
+    // Fastify will finalize the response once the stream finishes.
   });
-};
-
-export default route;
+}
