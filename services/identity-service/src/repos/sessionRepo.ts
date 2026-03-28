@@ -43,3 +43,36 @@ export async function create(input: {
   );
   return rowToSession(res.rows[0]);
 }
+
+export async function getBySid(sid: string): Promise<Session | null> {
+  const res = await pool.query(`SELECT * FROM sessions WHERE sid = $1`, [sid]);
+  return res.rowCount ? rowToSession(res.rows[0]) : null;
+}
+
+export async function setRefresh(sid: string, refreshToken: string): Promise<void> {
+  await pool.query(
+    `UPDATE sessions SET refresh_token = $2, updated_at = now() WHERE sid = $1`,
+    [sid, refreshToken]
+  );
+}
+
+export async function revoke(sid: string): Promise<void> {
+  await pool.query(`UPDATE sessions SET revoked = TRUE, updated_at = now() WHERE sid = $1`, [sid]);
+}
+
+/** Delete expired or revoked sessions. Returns number deleted. */
+export async function cleanup(limit = 1000): Promise<number> {
+  const res = await pool.query(
+    `WITH doomed AS (
+       SELECT sid FROM sessions
+        WHERE revoked = TRUE OR expires_at < now()
+        LIMIT $1
+     )
+     DELETE FROM sessions s
+     USING doomed d
+     WHERE s.sid = d.sid
+     RETURNING s.sid`,
+    [limit]
+  );
+  return res.rowCount;
+}
