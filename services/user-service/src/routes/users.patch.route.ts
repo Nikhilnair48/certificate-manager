@@ -1,24 +1,22 @@
-import { FastifyInstance } from "fastify";
-import { z } from "zod";
-import { UserStore } from "../domain/store";
-import { errors } from "@app/common-lib";
+import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { UserStore } from '../store.js';
 
 const Body = z.object({
   email: z.string().email().optional(),
-  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  name: z.string().optional(),
+  phone: z.string().min(3).optional(),
+  status: z.enum(['ACTIVE','INVITED','DEACTIVATED']).optional(),
+  orgId: z.string().min(1).optional(),
+  metadata: z.any().optional(),
 });
 
 export default async function route(app: FastifyInstance) {
-  app.patch("/v1/users/:id", async (req, reply) => {
+  app.patch('/v1/users/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     const patch = Body.parse(req.body ?? {});
-    try {
-      const u = UserStore.patch(id, patch);
-      if (!u) return reply.code(404).send({ code: "NOT_FOUND" });
-      return reply.send(u);
-    } catch (e: any) {
-      if (e.statusCode) return reply.code(e.statusCode).send({ code: "CONFLICT", message: e.message });
-      throw e;
-    }
+    const u = await UserStore.patch(id, patch as any);
+    if (!u) return reply.code(404).send({ code: 'NOT_FOUND' });
+    return reply.send(u);
   });
 }
