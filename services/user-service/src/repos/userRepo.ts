@@ -82,3 +82,26 @@ export async function updateUser(id: string, patch: UserPatch): Promise<User | n
   });
   return res.rowCount ? toUser(res.rows[0]) : null;
 }
+
+export async function deactivateUser(id: string): Promise<User | null> {
+  const res = await pool.query(
+    `update users
+       set status = 'DEACTIVATED',
+           deactivated_at = now(),
+           updated_at = now()
+     where id = $1
+     returning *`,
+    [id]
+  );
+  return res.rowCount ? toUser(res.rows[0]) : null;
+}
+
+export async function lookupByEmails(emails: string[]): Promise<User[]> {
+  if (!emails.length) return [];
+  const params = emails.map((_, i) => `$${i+1}`).join(',');
+  const res = await pool.query(
+    `select * from users where lower(email) in (${params})`,
+    emails.map(e => e.toLowerCase())
+  );
+  return res.rows.map(toUser);
+}
