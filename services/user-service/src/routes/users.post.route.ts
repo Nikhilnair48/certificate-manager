@@ -1,20 +1,19 @@
-import { FastifyInstance } from "fastify";
-import { z } from "zod";
-import { UserStore } from "../domain/store";
-import { errors } from "@app/common-lib";
+import { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { UserStore } from '../store.js';
 
 const Body = z.object({
-  organizationId: z.string(),
-  email: z.string().email().optional(),
-  phone: z.string().optional(),
-}).refine(b => !!b.email || !!b.phone, { message: "phone or email required" });
+  email: z.string().email(),
+  name: z.string().min(1).optional(),
+  phone: z.string().min(3).optional(),
+  status: z.enum(['ACTIVE','INVITED','DEACTIVATED']).optional(),
+  orgId: z.string().min(1).optional(),
+});
 
 export default async function route(app: FastifyInstance) {
-  app.post("/v1/users", async (req, reply) => {
-    const { organizationId, email, phone } = Body.parse(req.body ?? {});
-    if (phone && UserStore.isPhoneTaken(phone)) throw errors.conflict("phone exists");
-    if (email && UserStore.isEmailTaken(email)) throw errors.conflict("email exists");
-    const user = UserStore.create({ organizationId, email, phone });
-    return reply.code(201).send(user);
+  app.post('/v1/users', async (req, reply) => {
+    const { email, name, phone, status, orgId } = Body.parse(req.body ?? {});
+    const u = await UserStore.create(email, phone, name ?? null, status, orgId ?? null);
+    return reply.code(201).send(u);
   });
 }
