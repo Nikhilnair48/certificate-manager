@@ -1,4 +1,4 @@
-import { FastifyInstance } from "fastify";
+import { FastifyInstance } from 'fastify';
 export default async function route(app: FastifyInstance) {
-  app.get("/v1/health", async () => ({ ok: true }));
+  app.get('/v1/health', async () => ({ ok: true }));
 }
