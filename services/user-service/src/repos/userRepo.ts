@@ -34,3 +34,51 @@ export async function createUser(input: UserCreate): Promise<User> {
   });
   return toUser(res.rows[0]);
 }
+
+export async function getUser(id: string): Promise<User | null> {
+  const res = await pool.query(`select * from users where id = $1`, [id]);
+  return res.rowCount ? toUser(res.rows[0]) : null;
+}
+
+export async function listUsers(filters: { status?: string; orgId?: string, phone?: string, email?:string } = {}): Promise<User[]> {
+  const wh: string[] = [];
+  const args: any[] = [];
+  if (filters.status) { args.push(filters.status); wh.push(`status = $${args.length}`); }
+  if (filters.orgId) { args.push(filters.orgId); wh.push(`org_id = $${args.length}`); }
+  if (filters.phone) { args.push(filters.phone); wh.push(`phone = $${args.length}`); }
+  if (filters.email) { args.push(filters.email); wh.push(`email = $${args.length}`); }
+  const where = wh.length ? `where ${wh.join(' and ')}` : '';
+  const res = await pool.query(`select * from users ${where} order by created_at desc` , args);
+  return res.rows.map(toUser);
+}
+
+export async function updateUser(id: string, patch: UserPatch): Promise<User | null> {
+  const sets: string[] = [];
+  const args: any[] = [];
+  function add(col: string, val: any) {
+    args.push(val);
+    sets.push(`${col} = $${args.length}`);
+  }
+  if (patch.email !== undefined) add('email', patch.email);
+  if (patch.name !== undefined) add('name', patch.name);
+  if (patch.status !== undefined) add('status', patch.status);
+  if (patch.orgId !== undefined) add('org_id', patch.orgId);
+  if (patch.metadata !== undefined) add('metadata', patch.metadata as any);
+
+  if (!sets.length) {
+    const r = await getUser(id);
+    return r;
+  }
+
+  args.push(id);
+  const sql = `update users set ${sets.join(', ')}, updated_at = now() where id = $${args.length} returning *`;
+  const res = await pool.query(sql, args).catch((e) => {
+    if (e?.code === '23505') {
+      const err: any = new Error('duplicate key');
+      err.statusCode = 409;
+      throw err;
+    }
+    throw e;
+  });
+  return res.rowCount ? toUser(res.rows[0]) : null;
+}
