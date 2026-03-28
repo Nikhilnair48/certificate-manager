@@ -9,45 +9,43 @@ import {
 } from "@app/common-lib";
 import { mintMfaToken, verifyMfaToken, MfaTokenPayload } from "@app/common-lib";
 
+// ⬇️ DB-backed sessions
+import { SessionStore } from "./domain/store.js";
+
 // ────────────────────────────────────────────────────────────────────────────────
 // Setup
 // ────────────────────────────────────────────────────────────────────────────────
 const log = createLogger("identity");
 const app = Fastify({ loggerInstance: log });
 
-const NOTIFY_URL = process.env.NOTIFY_URL || "http://localhost:4003";
-const USER_URL   = process.env.USER_URL   || "http://localhost:4001";
-const ORG_URL    = process.env.ORG_URL    || "http://localhost:4002";
+const NOTIFY_URL  = process.env.NOTIFY_URL  || "http://localhost:4003";
+const USER_URL    = process.env.USER_URL    || "http://localhost:4001";
+const ORG_URL     = process.env.ORG_URL     || "http://localhost:4002";
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
-const OTP_MASTER = process.env.OTP_MASTER;
-const OTP_ECHO   = process.env.OTP_ECHO === "true";
+const OTP_MASTER  = process.env.OTP_MASTER;
+const OTP_ECHO    = process.env.OTP_ECHO === "true";
+const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS || 30);
 
 const s2s = { headers: { "x-service-key": SERVICE_KEY } };
 const now = () => Date.now();
 const hash = (s: string) => Buffer.from(s).toString("base64"); // DEV placeholder
 
-// ────────────────────────────────────────────────────────────────────────────────
-/** DEV in-memory stores (swap to Postgres later) */
-// sessions by sid (refresh rotation)
-const sessions = new Map<string, { sid: string; sub: string; org?: string|null; role: Role; refresh: string; expires: number }>();
-
 type Role = "SUPERADMIN" | "ORG_ADMIN" | "ORG_USER";
 type Channel = "SMS" | "EMAIL";
 
-// login session: supports one or both channels
+// ────────────────────────────────────────────────────────────────────────────────
+// DEV in-memory stores (OTP/MFA state only — sessions are persisted)
+// ────────────────────────────────────────────────────────────────────────────────
 type LoginSession = {
   orgId: string;
   userId: string;
   role: Role;
-  required: Channel[];            // e.g. ["SMS"] | ["EMAIL"] | ["SMS","EMAIL"]
+  required: Channel[];
   verified: Set<Channel>;
-  // per-channel OTP state
-  sms?: { codeHash: string; expires: number; attempts: number; locked: boolean };
+  sms?:   { codeHash: string; expires: number; attempts: number; locked: boolean };
   email?: { codeHash: string; expires: number; attempts: number; locked: boolean };
 };
 const loginStore = new Map<string, LoginSession>();
-
-// MFA state (DEV)
 const totpSecrets = new Map<string, string>();       // userId -> secret
 const backupCodes = new Map<string, Set<string>>();  // userId -> hashed codes
 
@@ -60,22 +58,17 @@ const superadmins = new Map<string, { id: string; email: string; password: strin
 
 // OTP helpers
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-function genOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000)); // 6-digit
-}
+function genOtp() { return String(Math.floor(100000 + Math.random() * 900000)); }
 function otpExpired(expires: number) { return now() > expires; }
 
 // Notifications
 async function sendOtpSms(to: string, code: string) {
   await axios.post(`${NOTIFY_URL}/v1/notifications/sms`,
-    { to, templateId: "otp", params: { code } }, s2s
-  );
+    { to, templateId: "otp", params: { code } }, s2s);
 }
 async function sendOtpEmail(to: string, code: string) {
   await axios.post(`${NOTIFY_URL}/v1/notifications/email`,
-    { to, subject: "Your OTP", templateId: "otp", params: { code } }, s2s
-  );
+    { to, subject: "Your OTP", templateId: "otp", params: { code } }, s2s);
 }
 
 // S2S lookups
@@ -102,18 +95,74 @@ function policyRequiresMfa(role: Role, policy?: { requireMfaFor?: "ADMINS_ONLY" 
 }
 
 // ────────────────────────────────────────────────────────────────────────────────
+// Session helpers (DB-backed)
+// ────────────────────────────────────────────────────────────────────────────────
+async function persistSession(params: {
+  sid: string;
+  sub: string;
+  org: string | null;
+  role: Role;
+  refreshToken: string;
+  ttlDays?: number;
+  ip?: string | null;
+  ua?: string | null;
+}) {
+  const ttlDays = params.ttlDays ?? SESSION_TTL_DAYS;
+  const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
+  await SessionStore.create({
+    sid: params.sid,
+    userId: params.sub,
+    organizationId: params.org,
+    role: params.role,
+    refreshToken: params.refreshToken,
+    expiresAt: expiresAt.toISOString(),
+    ip: params.ip ?? null,
+    userAgent: params.ua ?? null,
+  });
+}
+
+async function loadSession(sid: string) {
+  return SessionStore.getBySid(sid); // returns { sid, userId, organizationId, role, refreshToken, expiresAt, revoked }
+}
+
+async function updateSessionRefresh(sid: string, refresh: string) {
+  await SessionStore.setRefresh(sid, refresh);
+}
+
+async function revokeSession(sid: string) {
+  await SessionStore.revoke(sid);
+}
+
+// Optional: background cleanup of expired/revoked sessions
+const CLEANUP_MINUTES = Number(process.env.SESSION_CLEANUP_MINUTES || 30);
+setInterval(() => {
+  SessionStore.cleanup(500).catch((e) => app.log.error({ err: e }, "session cleanup failed"));
+}, CLEANUP_MINUTES * 60 * 1000).unref();
+
+// ────────────────────────────────────────────────────────────────────────────────
 // Routes
 // ────────────────────────────────────────────────────────────────────────────────
 
-// 1) SUPERADMIN password login (unchanged)
+// 1) SUPERADMIN password login (unchanged logic; session persisted)
 const ReqPwd = z.object({ email: z.string().email(), password: z.string().min(3) });
 app.post("/v1/auth/login/password", async (req, reply) => {
   const { email, password } = ReqPwd.parse(req.body);
   const sa = superadmins.get(email);
   if (!sa || sa.password !== password) throw errors.forbidden("invalid credentials");
+
   const sid = newId("sess");
   const { accessToken, refreshToken } = issueTokens({ sub: sa.id, org: null, role: "SUPERADMIN", sid });
-  sessions.set(sid, { sid, sub: sa.id, org: null, role: "SUPERADMIN", refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+
+  await persistSession({
+    sid,
+    sub: sa.id,
+    org: null,
+    role: "SUPERADMIN",
+    refreshToken,
+    ip: (req.ip || null) as string | null,
+    ua: (req.headers["user-agent"] as string | undefined) ?? null,
+  });
+
   return reply.send({ accessToken, refreshToken, user: { id: sa.id }, role: "SUPERADMIN" });
 });
 
@@ -130,13 +179,14 @@ app.post("/v1/auth/login/request", async (req, reply) => {
   const { role, loginFactorsRequired } = await getMembership(organizationId, userId);
   const policy = await getOrgPolicy(organizationId);
 
-  // Build session & send OTP(s) for required channels
   const loginId = newId("otp");
   const session: LoginSession = {
     orgId: organizationId,
     userId,
     role,
-    required: loginFactorsRequired.length ? loginFactorsRequired : (email ? ["EMAIL"] : ["SMS"]),
+    required: Array.isArray(loginFactorsRequired) && loginFactorsRequired.length
+      ? (loginFactorsRequired as Channel[])
+      : (email ? ["EMAIL"] : ["SMS"]),
     verified: new Set()
   };
 
@@ -166,14 +216,13 @@ app.post("/v1/auth/login/request", async (req, reply) => {
   });
 });
 
-// 3) OTP login (verify) – supports single or BOTH channels
+// 3) OTP login (verify) – single or BOTH channels
 const ReqVerify = z.object({ loginId: z.string(), otp: z.string().min(4).max(8) });
 app.post("/v1/auth/login/verify", async (req, reply) => {
   const { loginId, otp } = ReqVerify.parse(req.body);
   const s = loginStore.get(loginId);
   if (!s) throw errors.expired("login expired");
 
-  // pick which channel this code is for (master OTP is accepted for the first pending channel)
   const pending = s.required.filter(ch => !s.verified.has(ch));
 
   const tryCheck = (ch: Channel) => {
@@ -191,38 +240,43 @@ app.post("/v1/auth/login/verify", async (req, reply) => {
     return true;
   };
 
-  // If both required, accept in any order
   if (pending.includes("SMS")) {
-    try { if (tryCheck("SMS")) {/*no-op*/} } catch (e: any) {
-      // If code didn't match SMS and EMAIL is also pending, we’ll try EMAIL below only if it's not a "hard" error
+    try { if (tryCheck("SMS")) { /* noop */ } } catch (e: any) {
       if (e?.code !== "FORBIDDEN") throw e;
     }
   }
   if (pending.includes("EMAIL") && !s.verified.has("EMAIL")) {
     try { tryCheck("EMAIL"); } catch (e: any) {
-      if (!s.verified.size) throw e; // if neither verified, propagate
+      if (!s.verified.size) throw e;
     }
   }
 
-  // If still not fully satisfied, tell caller what remains
   const remaining = s.required.filter(ch => !s.verified.has(ch));
   if (remaining.length > 0) {
     return reply.send({ loginId, status: "PENDING", remaining: remaining.map(r => r.toLowerCase()) });
   }
 
-  // All first-factor checks passed -> MFA gate?
   const { securityPolicy } = await getOrgPolicy(s.orgId);
   if (policyRequiresMfa(s.role, securityPolicy)) {
-    const token = mintMfaToken({ sub: s.userId, org: s.orgId, role: s.role, sid: newId("sess"), firstFactor: "sms", /* or email/totp if we tracked */ });
-    // No full session yet; client must complete MFA
+    const token = mintMfaToken({ sub: s.userId, org: s.orgId, role: s.role, sid: newId("sess"), firstFactor: "sms" });
     loginStore.delete(loginId);
     return reply.send({ status: "MFA_REQUIRED", mfaToken: token, methodsAvailable: ["totp", "backup_code"] });
   }
 
-  // No MFA required → issue tokens
+  // No MFA required → issue tokens and persist session
   const sid = newId("sess");
   const { accessToken, refreshToken } = issueTokens({ sub: s.userId, org: s.orgId, role: s.role, sid });
-  sessions.set(sid, { sid, sub: s.userId, org: s.orgId, role: s.role, refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+
+  await persistSession({
+    sid,
+    sub: s.userId,
+    org: s.orgId,
+    role: s.role,
+    refreshToken,
+    ip: (req.ip || null) as string | null,
+    ua: (req.headers["user-agent"] as string | undefined) ?? null,
+  });
+
   loginStore.delete(loginId);
   return reply.send({ accessToken, refreshToken, user: { id: s.userId }, organization: { id: s.orgId }, role: s.role });
 });
@@ -232,7 +286,7 @@ const ReqMfaSetup = z.object({ mfaToken: z.string() });
 app.post("/v1/auth/mfa/setup/totp", async (req, reply) => {
   const { mfaToken } = ReqMfaSetup.parse(req.body);
   const p = verifyMfaToken(mfaToken) as MfaTokenPayload;
-  // issue per-user secret if not already present
+
   let secret = totpSecrets.get(p.sub);
   if (!secret) {
     secret = authenticator.generateSecret();
@@ -240,7 +294,7 @@ app.post("/v1/auth/mfa/setup/totp", async (req, reply) => {
   }
   const label = `PKI-IoT:${p.sub}`;
   const otpauthUrl = authenticator.keyuri(label, "PKI-IoT", secret);
-  return reply.send({ otpauthUrl, secret }); // in PROD, avoid returning raw secret to clients; QR only.
+  return reply.send({ otpauthUrl, secret }); // DEV-only: avoid returning raw secret in prod
 });
 
 // 5) MFA: verify TOTP and issue real tokens
@@ -252,9 +306,20 @@ app.post("/v1/auth/mfa/verify/totp", async (req, reply) => {
   if (!secret || !authenticator.check(code, secret)) {
     throw errors.forbidden("invalid totp");
   }
+
   const sid = newId("sess");
   const { accessToken, refreshToken } = issueTokens({ sub: p.sub, org: p.org ?? null, role: p.role, sid });
-  sessions.set(sid, { sid, sub: p.sub, org: p.org ?? null, role: p.role, refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+
+  await persistSession({
+    sid,
+    sub: p.sub,
+    org: p.org ?? null,
+    role: p.role,
+    refreshToken,
+    ip: (req.ip || null) as string | null,
+    ua: (req.headers["user-agent"] as string | undefined) ?? null,
+  });
+
   return reply.send({ accessToken, refreshToken, user: { id: p.sub }, organization: p.org ? { id: p.org } : null, role: p.role });
 });
 
@@ -270,7 +335,6 @@ app.post("/v1/auth/mfa/backup-codes/issue", async (req, reply) => {
   const codes = genBackupCodes();
   const set = new Set(codes.map(c => hash(c)));
   backupCodes.set(claims.sub, set);
-  // Return plaintext codes once; in prod you’d show/download securely.
   return reply.send({ codes, count: codes.length });
 });
 
@@ -281,21 +345,42 @@ app.post("/v1/auth/mfa/verify/backup-code", async (req, reply) => {
   const set = backupCodes.get(p.sub);
   if (!set || !set.has(hash(code))) throw errors.forbidden("invalid backup code");
   set.delete(hash(code)); // consume
+
   const sid = newId("sess");
   const { accessToken, refreshToken } = issueTokens({ sub: p.sub, org: p.org ?? null, role: p.role, sid });
-  sessions.set(sid, { sid, sub: p.sub, org: p.org ?? null, role: p.role, refresh: refreshToken, expires: now() + 30 * 24 * 3600 * 1000 });
+
+  await persistSession({
+    sid,
+    sub: p.sub,
+    org: p.org ?? null,
+    role: p.role,
+    refreshToken,
+    ip: (req.ip || null) as string | null,
+    ua: (req.headers["user-agent"] as string | undefined) ?? null,
+  });
+
   return reply.send({ accessToken, refreshToken, user: { id: p.sub }, organization: p.org ? { id: p.org } : null, role: p.role });
 });
 
-// 7) Session lifecycle (unchanged)
+// 7) Session lifecycle (DB-backed)
 app.post("/v1/auth/refresh", async (req, reply) => {
   const { refreshToken } = (req.body as any) || {};
   if (!refreshToken) throw errors.validation("refreshToken required");
+
   const { sid, sub } = verifyRefresh(refreshToken) as any;
-  const s = sessions.get(sid);
-  if (!s || s.refresh !== refreshToken) throw errors.forbidden("invalid session");
-  const { accessToken, refreshToken: newRefresh } = issueTokens({ sub, org: s.org ?? null, role: s.role, sid });
-  s.refresh = newRefresh;
+  const s = await loadSession(sid);
+  if (!s || s.revoked || new Date(s.expiresAt).getTime() <= Date.now() || s.refreshToken !== refreshToken) {
+    throw errors.forbidden("invalid session");
+  }
+
+  const { accessToken, refreshToken: newRefresh } = issueTokens({
+    sub,
+    org: s.organizationId ?? null,
+    role: s.role as Role,
+    sid,
+  });
+
+  await updateSessionRefresh(sid, newRefresh);
   return reply.send({ accessToken, refreshToken: newRefresh });
 });
 
@@ -303,7 +388,7 @@ app.post("/v1/auth/logout", async (req, reply) => {
   const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
   const token = auth.replace(/^Bearer /i, "");
   const claims = verifyAccess(token) as any;
-  sessions.delete(claims.sid);
+  await revokeSession(claims.sid);
   return reply.send({ ok: true });
 });
 
