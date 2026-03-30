@@ -127,3 +127,47 @@ export async function deleteOrgRole(
   });
   return ok;
 }
+
+export async function setRolePermissions(
+  orgId: string,
+  roleId: string,
+  permissionKeys: string[]
+): Promise<void> {
+  await withTx(async (c) => {
+    // validate keys exist
+    const unknown = await findUnknownPerms(permissionKeys, c);
+    if (unknown.length) {
+      const err: any = new Error("unknown permission keys");
+      err.statusCode = 400;
+      err.details = { unknown };
+      throw err;
+    }
+
+    // ensure role exists under org
+    const exists = await c.query(
+      `select 1 from org_roles where org_id=$1 and id=$2`,
+      [orgId, roleId]
+    );
+    if (!exists.rowCount) {
+      const err: any = new Error("role not found");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    await c.query(`delete from org_role_permissions where org_role_id=$1`, [
+      roleId,
+    ]);
+    if (permissionKeys.length) {
+      const values = permissionKeys
+        .map((_, i) => `($1,$${i + 2})`)
+        .join(",");
+      await c.query(
+        `insert into org_role_permissions (org_role_id, permission_key)
+         values ${values}
+         on conflict do nothing`,
+        [roleId, ...permissionKeys]
+      );
+    }
+    await bumpVersion(orgId, c);
+  });
+}
