@@ -1,0 +1,19 @@
+{
+  "name": "iam-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@app/common-lib": "*",
+    "dotenv": "^17.2.1",
+    "fastify": "^5.5.0",
+    "zod": "^3.23.8",
+    "pg": "^8.11.5"
+  },
+  "devDependencies": {
+    "tsx": "^4.17.0",
+    "typescript": "^5.5.4"
+  }
+}
