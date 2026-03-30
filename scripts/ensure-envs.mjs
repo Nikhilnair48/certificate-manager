@@ -24,4 +24,5 @@ await ensure('services/identity-service', 4000);
 await ensure('services/user-service', 4001);
 await ensure('services/organization-service', 4002);
 await ensure('services/notification-service', 4003);
+await ensure('services/iam-service', 4005);
 await ensure('services/api-gateway', 4004);
