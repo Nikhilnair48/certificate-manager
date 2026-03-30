@@ -240,3 +240,28 @@ export async function assignUsers(
   });
   return n;
 }
+
+/** Symmetric, but if role doesn’t exist, we treat it as no-op (0) */
+export async function unassignUsers(
+  orgId: string,
+  roleId: string,
+  userIds: string[]
+): Promise<number> {
+  if (!userIds.length) return 0;
+  const n = await withTx(async (c) => {
+    const role = await c.query(
+      `select 1 from org_roles where org_id=$1 and id=$2`,
+      [orgId, roleId]
+    );
+    if (!role.rowCount) return 0;
+
+    const r = await c.query(
+      `delete from org_user_roles
+        where org_id=$1 and org_role_id=$2 and user_id = any($3::text[])`,
+      [orgId, roleId, userIds]
+    );
+    await bumpVersion(orgId, c);
+    return r.rowCount;
+  });
+  return n;
+}
