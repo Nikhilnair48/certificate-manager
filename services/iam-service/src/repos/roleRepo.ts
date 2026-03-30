@@ -209,3 +209,34 @@ export async function createOrgRoleWithPerms(
     return toRole(role);
   });
 }
+
+/** NEW: make assignment idempotent + 404 when role missing */
+export async function assignUsers(
+  orgId: string,
+  roleId: string,
+  userIds: string[]
+): Promise<number> {
+  if (!userIds.length) return 0;
+  const n = await withTx(async (c) => {
+    // Ensure the role exists in this org (otherwise FK error -> we return 404)
+    const role = await c.query(
+      `select 1 from org_roles where org_id=$1 and id=$2`,
+      [orgId, roleId]
+    );
+    if (!role.rowCount) {
+      const err: any = new Error("role not found");
+      err.statusCode = 404;
+      throw err;
+    }
+    const values = userIds.map((_, i) => `($1,$${i + 2},$3)`).join(",");
+    const r = await c.query(
+      `insert into org_user_roles (org_id, user_id, org_role_id)
+       values ${values}
+       on conflict do nothing`,
+      [orgId, ...userIds, roleId]
+    );
+    await bumpVersion(orgId, c);
+    return r.rowCount; // 0 when already assigned
+  });
+  return n;
+}
