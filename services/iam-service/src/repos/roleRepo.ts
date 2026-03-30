@@ -171,3 +171,41 @@ export async function setRolePermissions(
     await bumpVersion(orgId, c);
   });
 }
+
+export async function createOrgRoleWithPerms(
+  orgId: string,
+  name: string,
+  description: string | null,
+  permissionKeys: string[]
+): Promise<OrgRole> {
+  return withTx(async (c) => {
+    const unknown = await findUnknownPerms(permissionKeys, c);
+    if (unknown.length) {
+      const err: any = new Error("unknown permission keys");
+      err.statusCode = 400;
+      err.details = { unknown };
+      throw err;
+    }
+
+    const r = await c.query(
+      `insert into org_roles (id, org_id, name, description, is_system)
+       values (gen_random_uuid()::text, $1,$2,$3,false)
+       returning *`,
+      [orgId, name, description]
+    );
+    const role = r.rows[0];
+
+    if (permissionKeys.length) {
+      const vals = permissionKeys.map((_, i) => `($1,$${i + 2})`).join(",");
+      await c.query(
+        `insert into org_role_permissions (org_role_id, permission_key)
+         values ${vals}
+         on conflict do nothing`,
+        [role.id, ...permissionKeys]
+      );
+    }
+
+    await bumpVersion(orgId, c);
+    return toRole(role);
+  });
+}
