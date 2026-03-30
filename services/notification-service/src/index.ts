@@ -30,7 +30,9 @@ const TEMPLATES: Record<string, any> = {
   // SMS OTP (aliases)
   otp: {
     channel: "sms",
-    text: (p: { code: string }) => `Your login code is ${p.code}. Do not share it.`,
+    text: (p: { code: string }) => 
+      `Dear User, OTP for login into Golden Hour Notification System (Emergency Response Managment System) is ${p.code}. OTP will expire in 10 minutes - Paravani`,
+      // `Your login code is ${p.code}. Do not share it.`,
     dltTemplateId: SMS_OTP_TEMPLATE,
   },
   tmpl_otp_login: {
