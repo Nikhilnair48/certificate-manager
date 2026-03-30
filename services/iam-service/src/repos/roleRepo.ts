@@ -48,3 +48,58 @@ export async function getOrgRole(
   );
   return res.rowCount ? toRole(res.rows[0]) : null;
 }
+
+export async function createOrgRole(
+  orgId: string,
+  name: string,
+  description?: string | null
+): Promise<OrgRole> {
+  const res = await withTx(async (c) => {
+    const r = await c.query(
+      `insert into org_roles (id, org_id, name, description, is_system)
+       values (gen_random_uuid()::text, $1,$2,$3,false)
+       returning *`,
+      [orgId, name, description ?? null]
+    );
+    await bumpVersion(orgId, c);
+    return r.rows[0];
+  });
+  return toRole(res);
+}
+
+export async function updateOrgRole(
+  orgId: string,
+  roleId: string,
+  name?: string,
+  description?: string | null
+): Promise<OrgRole | null> {
+  const res = await withTx(async (c) => {
+    const sets: string[] = [];
+    const args: any[] = [];
+    if (name !== undefined) {
+      args.push(name);
+      sets.push(`name = $${args.length}`);
+    }
+    if (description !== undefined) {
+      args.push(description);
+      sets.push(`description = $${args.length}`);
+    }
+    if (!sets.length) {
+      const cur = await c.query(
+        `select * from org_roles where org_id=$1 and id=$2`,
+        [orgId, roleId]
+      );
+      return cur.rowCount ? cur.rows[0] : null;
+    }
+    args.push(orgId, roleId);
+    const sql = `update org_roles
+                   set ${sets.join(", ")},
+                       updated_at=now()
+                 where org_id=$${args.length - 1} and id=$${args.length}
+             returning *`;
+    const r = await c.query(sql, args);
+    if (r.rowCount) await bumpVersion(orgId, c);
+    return r.rowCount ? r.rows[0] : null;
+  });
+  return res ? toRole(res) : null;
+}
