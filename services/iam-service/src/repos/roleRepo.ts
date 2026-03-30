@@ -103,3 +103,27 @@ export async function updateOrgRole(
   });
   return res ? toRole(res) : null;
 }
+
+export async function deleteOrgRole(
+  orgId: string,
+  roleId: string
+): Promise<boolean> {
+  const ok = await withTx(async (c) => {
+    const inUse = await c.query(
+      `select 1 from org_user_roles where org_id=$1 and org_role_id=$2 limit 1`,
+      [orgId, roleId]
+    );
+    if (inUse.rowCount) {
+      const e: any = new Error("role in use");
+      e.statusCode = 409;
+      throw e;
+    }
+    const r = await c.query(
+      `delete from org_roles where org_id=$1 and id=$2`,
+      [orgId, roleId]
+    );
+    if (r.rowCount) await bumpVersion(orgId, c);
+    return !!r.rowCount;
+  });
+  return ok;
+}
