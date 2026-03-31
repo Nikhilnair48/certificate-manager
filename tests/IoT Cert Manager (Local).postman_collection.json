@@ -1570,114 +1570,21 @@
 			"name": "PKI Service (http://localhost:4010)",
 			"item": [
 				{
-					"name": "Health",
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{pki_base}}/v1/health",
-							"host": [
-								"{{pki_base}}"
-							],
-							"path": [
-								"v1",
-								"health"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "CRL (json)",
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{pki_base}}/v1/crl.json",
-							"host": [
-								"{{pki_base}}"
-							],
-							"path": [
-								"v1",
-								"crl.json"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
-							}
-						}
-					]
-				},
-				{
-					"name": "Chain (PEM bundle)",
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{pki_base}}/v1/chain.pem",
-							"host": [
-								"{{pki_base}}"
-							],
-							"path": [
-								"v1",
-								"chain.pem"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
-							}
-						}
-					]
-				},
-				{
 					"name": "Certificates (s2s)",
-					"event": [
-						{
-							"listen": "prerequest",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.request.headers.add({key:'x-service-key', value: '{{service_key}}'});"
-								]
-							}
-						}
-					],
 					"item": [
 						{
 							"name": "Issue from CSR",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							],
 							"request": {
 								"method": "POST",
 								"header": [
@@ -1702,6 +1609,10 @@
 									]
 								}
 							},
+							"response": []
+						},
+						{
+							"name": "Revoke by serial",
 							"event": [
 								{
 									"listen": "test",
@@ -1712,10 +1623,7 @@
 										]
 									}
 								}
-							]
-						},
-						{
-							"name": "Revoke by serial",
+							],
 							"request": {
 								"method": "POST",
 								"header": [
@@ -1740,19 +1648,116 @@
 									]
 								}
 							},
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"type": "text/javascript",
-										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);"
-										]
-									}
-								}
-							]
+							"response": []
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.add({key:'x-service-key', value: '{{service_key}}'});"
+								]
+							}
 						}
 					]
+				},
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/health",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "CRL (json)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/crl.json",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"crl.json"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Chain (PEM bundle)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/chain.pem",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"chain.pem"
+							]
+						}
+					},
+					"response": []
 				}
 			],
 			"description": "Direct PKI ops (dev CA)."
