@@ -1,5 +1,5 @@
 import { query, withTx } from '../db.js';
-import { Organization, OrgStatus, SecurityPolicy, Membership, Role, Invite, LoginFactor } from './models.js';
+import { Organization, OrgStatus, SecurityPolicy, Membership, Role, Invite } from './models.js';
 
 function genId(prefix: string): string {
   const rnd = Math.random().toString(36).slice(2, 10);
@@ -14,8 +14,8 @@ function rowToOrg(r: any): Organization {
     tier: r.tier,
     status: r.status,
     securityPolicy: r.security_policy ?? undefined,
-    createdAt: r.created_at.toISOString(),
-    updatedAt: r.updated_at.toISOString(),
+    createdAt: r.created_at.toISOString?.() ?? r.created_at,
+    updatedAt: r.updated_at.toISOString?.() ?? r.updated_at,
   };
 }
 
@@ -26,9 +26,9 @@ function rowToMember(r: any): Membership {
     userId: r.user_id,
     role: r.role,
     status: r.status,
-    loginFactorsRequired: Array.isArray(r.login_factors_required) ? r.login_factors_required : [], // ⬅️ NEW
-    createdAt: r.created_at.toISOString(),
-    updatedAt: r.updated_at.toISOString(),
+    loginFactorsRequired: r.login_factors_required ?? [],
+    createdAt: r.created_at.toISOString?.() ?? r.created_at,
+    updatedAt: r.updated_at.toISOString?.() ?? r.updated_at,
   };
 }
 
@@ -39,18 +39,20 @@ function rowToInvite(r: any): Invite {
     email: r.email,
     role: r.role,
     status: r.status,
-    expiresAt: r.expires_at.toISOString(),
-    createdAt: r.created_at.toISOString(),
-    updatedAt: r.updated_at.toISOString(),
+    expiresAt: r.expires_at.toISOString?.() ?? r.expires_at,
+    createdAt: r.created_at.toISOString?.() ?? r.created_at,
+    updatedAt: r.updated_at.toISOString?.() ?? r.updated_at,
   };
 }
 
 export const OrgStore = {
-  async create(name: string, tier: string): Promise<Organization> {
+  // ── Organizations ────────────────────────────────────────────────────────────
+  async create(name: string, tier: string, securityPolicy: SecurityPolicy = {}): Promise<Organization> {
     const id = genId('org');
     const res = await query(
-      `INSERT INTO organizations (id, name, tier) VALUES ($1,$2,$3) RETURNING *`,
-      [id, name, tier]
+      `INSERT INTO organizations (id, name, tier, security_policy)
+       VALUES ($1,$2,$3,$4) RETURNING *`,
+      [id, name, tier, securityPolicy]
     );
     return rowToOrg(res.rows[0]);
   },
@@ -60,10 +62,10 @@ export const OrgStore = {
     return res.rowCount ? rowToOrg(res.rows[0]) : null;
   },
 
-  async list(opts: { tier?: string; status?: OrgStatus }): Promise<Organization[]> {
+  async list(opts: { tier?: string; status?: OrgStatus } = {}): Promise<Organization[]> {
     const clauses: string[] = [];
     const params: any[] = [];
-    if (opts?.tier) { params.push(opts.tier); clauses.push(`tier=$${params.length}`); }
+    if (opts?.tier)   { params.push(opts.tier);   clauses.push(`tier=$${params.length}`); }
     if (opts?.status) { params.push(opts.status); clauses.push(`status=$${params.length}`); }
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const res = await query(`SELECT * FROM organizations ${where} ORDER BY created_at DESC`, params);
@@ -80,30 +82,49 @@ export const OrgStore = {
       security_policy: patch.securityPolicy ?? current.securityPolicy ?? {},
     };
     const res = await query(
-      `UPDATE organizations SET name=$2, tier=$3, status=$4, security_policy=$5, updated_at=now() WHERE id=$1 RETURNING *`,
+      `UPDATE organizations
+         SET name=$2, tier=$3, status=$4, security_policy=$5, updated_at=now()
+       WHERE id=$1
+       RETURNING *`,
       [id, next.name, next.tier, next.status, next.security_policy]
     );
     return rowToOrg(res.rows[0]);
   },
 
-  async addMember(orgId: string, userId: string, role: Role, loginFactorsRequired?: LoginFactor[]): Promise<Membership> {
+  // ── Memberships ──────────────────────────────────────────────────────────────
+  async addMember(
+    orgId: string,
+    userId: string,
+    role: Role,
+    loginFactorsRequired?: ('SMS'|'EMAIL')[]
+  ): Promise<Membership> {
     const id = genId('mbr');
-    const factors = Array.isArray(loginFactorsRequired) ? loginFactorsRequired : [];
+
+    // If the caller doesn’t pass loginFactorsRequired:
+    //  - on INSERT we store an empty array (column is NOT NULL)
+    //  - on CONFLICT/UPDATE we preserve the existing value
     const res = await query(
       `INSERT INTO org_memberships (id, org_id, user_id, role, login_factors_required)
-       VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (org_id, user_id)
-       DO UPDATE SET role=EXCLUDED.role,
-                     login_factors_required=EXCLUDED.login_factors_required,
-                     updated_at=now()
+         VALUES ($1, $2, $3, $4, COALESCE($5::text[], ARRAY[]::text[]))
+       ON CONFLICT (org_id, user_id) DO UPDATE
+         SET role = EXCLUDED.role,
+             login_factors_required = CASE
+               WHEN $5::text[] IS NULL THEN org_memberships.login_factors_required
+               ELSE $5::text[]
+             END,
+             updated_at = now()
        RETURNING *`,
-      [id, orgId, userId, role, factors]
+      [id, orgId, userId, role, loginFactorsRequired ?? null]
     );
+
     return rowToMember(res.rows[0]);
   },
 
   async listMembers(orgId: string): Promise<Membership[]> {
-    const res = await query(`SELECT * FROM org_memberships WHERE org_id=$1 ORDER BY created_at DESC`, [orgId]);
+    const res = await query(
+      `SELECT * FROM org_memberships WHERE org_id=$1 ORDER BY created_at DESC`,
+      [orgId]
+    );
     return res.rows.map(rowToMember);
   },
 
@@ -111,20 +132,20 @@ export const OrgStore = {
     const cur = await query(`SELECT * FROM org_memberships WHERE id=$1`, [membershipId]);
     if (!cur.rowCount) return null;
     const r = cur.rows[0];
-    const role   = patch.role ?? r.role;
-    const status = patch.status ?? r.status;
-    const factors = Array.isArray(patch.loginFactorsRequired) ? patch.loginFactorsRequired : r.login_factors_required;
+    const sets: string[] = [];
+    const args: any[] = [];
+    function set(col: string, v: any) { args.push(v); sets.push(`${col} = $${args.length}`); }
 
-    const res = await query(
-      `UPDATE org_memberships
-         SET role=$2,
-             status=$3,
-             login_factors_required=$4,
-             updated_at=now()
-       WHERE id=$1
-       RETURNING *`,
-      [membershipId, role, status, factors]
-    );
+    if (patch.role   !== undefined) set('role', patch.role);
+    if (patch.status !== undefined) set('status', patch.status);
+    if (patch.loginFactorsRequired !== undefined) set('login_factors_required', patch.loginFactorsRequired);
+
+    if (!sets.length) return rowToMember(r);
+
+    args.push(membershipId);
+    const sql = `UPDATE org_memberships SET ${sets.join(', ')}, updated_at=now()
+                 WHERE id = $${args.length} RETURNING *`;
+    const res = await query(sql, args);
     return rowToMember(res.rows[0]);
   },
 
@@ -133,6 +154,7 @@ export const OrgStore = {
     return res.rowCount ? rowToMember(res.rows[0]) : null;
   },
 
+  // ── Invites ─────────────────────────────────────────────────────────────────
   async createInvite(orgId: string, email: string, role: Role, ttlDays = 7): Promise<Invite> {
     const token = genId('inv');
     const res = await query(
@@ -158,7 +180,8 @@ export const OrgStore = {
       const mres = await c.query(
         `INSERT INTO org_memberships (id, org_id, user_id, role)
          VALUES ($1,$2,$3,$4)
-         ON CONFLICT (org_id, user_id) DO UPDATE SET role=EXCLUDED.role, updated_at=now()
+         ON CONFLICT (org_id, user_id) DO UPDATE
+           SET role=EXCLUDED.role, updated_at=now()
          RETURNING *`,
         [mid, inv.org_id, userId, inv.role]
       );
@@ -166,4 +189,10 @@ export const OrgStore = {
       return { invite: rowToInvite({ ...inv, status: 'ACCEPTED' }), membership: rowToMember(mres.rows[0]) };
     });
   },
+
+  // ── Aliases to match route usage ────────────────────────────────────────────
+  async createOrg(name: string, tier: string, securityPolicy: SecurityPolicy = {}) { return this.create(name, tier, securityPolicy); },
+  async getOrg(id: string)  { return this.get(id); },
+  async listOrgs(opts?: { tier?: string; status?: OrgStatus }) { return this.list(opts ?? {}); },
+  async patchOrg(id: string, patch: Partial<Pick<Organization, 'name'|'tier'|'status'|'securityPolicy'>>) { return this.patch(id, patch); },
 };
