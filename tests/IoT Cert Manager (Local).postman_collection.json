@@ -1761,6 +1761,27 @@
 				}
 			],
 			"description": "Direct PKI ops (dev CA)."
+		},
+		{
+			"name": "IAM (Roles & Permissions)",
+			"item": [
+				{
+					"name": "Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{iam_base}}/v1/health"
+					}
+				},
+				{
+					"name": "Permissions: List",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{iam_base}}/v1/permissions"
+					}
+				}
+			]
 		}
 	],
 	"auth": {
