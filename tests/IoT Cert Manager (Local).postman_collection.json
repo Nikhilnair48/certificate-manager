@@ -416,10 +416,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -556,10 +557,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -568,7 +570,12 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"securityPolicy\": {\n    \"requireMfaFor\": \"ADMINS_ONLY\",\n    \"allowedFactors\": [\n      \"TOTP\",\n      \"SMS\",\n      \"EMAIL\"\n    ],\n    \"backupCodesRequired\": false\n  }\n}"
+							"raw": "{\n  \"securityPolicy\": {\n    \"requireMfaFor\": \"ADMINS_ONLY\",\n    \"allowedFactors\": [\n      \"SMS\",\n      \"EMAIL\"\n    ],\n    \"backupCodesRequired\": false\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{org_base}}/v1/organizations/{{orgId}}",
@@ -606,7 +613,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"userId\": \"usr_1234\",\n  \"role\": \"ORG_ADMIN\",\n  \"loginFactorsRequired\": [\n    \"SMS\",\n    \"EMAIL\"\n  ]\n}",
+							"raw": "{\n  \"userId\": \"c687f5fc-0f1e-4536-a671-bf6fc70d7293\",\n  \"role\": \"ADMIN\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -666,10 +673,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -678,7 +686,12 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"status\": \"ACTIVE\"\n}"
+							"raw": "{\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships/{{membershipId}}",
@@ -715,7 +728,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"role\": \"ORG_ADMIN\"\n}",
+							"raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"role\": \"ADMIN\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
