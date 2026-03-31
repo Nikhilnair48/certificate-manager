@@ -1,7 +1,7 @@
 {
 	"info": {
-		"_postman_id": "bcd344fb-544a-432a-a2aa-fed768b35738",
-		"name": "IoT Cert Manager (Local)",
+		"_postman_id": "6c1aa622-2881-4367-9778-f30e3cf14c57",
+		"name": "IoT Cert Manager (Local) Copy",
 		"description": "End-to-end requests for the local microservices: identity, organization, user, notification, and (optionally) the API gateway.\n\nNotes:\n- Collection-level auth uses Bearer {{accessToken}}. Public routes disable auth.\n- Internal S2S routes require header x-service-key: {{service_key}} (set at folder level).\n- OTP master code is {{otp_master}} for DEV.\n- Start by creating an organization, then add a membership for your admin, then do OTP login.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "366347"
@@ -16,10 +16,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -66,7 +67,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"org_c-X-JQOKkq\"\n}",
+							"raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"org_mf3jwfumxhezjamz\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -114,7 +115,12 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp_master}}\"\n}"
+							"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp_master}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{identity_base}}/v1/auth/login/verify",
@@ -132,27 +138,146 @@
 					"response": []
 				},
 				{
+					"name": "Auth: MFA TOTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);",
+									"const d = pm.response.json();",
+									"pm.environment.set('accessToken', d.accessToken || '');",
+									"pm.environment.set('refreshToken', d.refreshToken || '');",
+									"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfaToken\": \"{{mfa_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{identity_base}}/v1/auth/mfa/setup/totp",
+							"host": [
+								"{{identity_base}}"
+							],
+							"path": [
+								"v1",
+								"auth",
+								"mfa",
+								"setup",
+								"totp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Auth: MFA TOTP Verify",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);",
+									"const d = pm.response.json();",
+									"pm.environment.set('accessToken', d.accessToken || '');",
+									"pm.environment.set('refreshToken', d.refreshToken || '');",
+									"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfaToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjNjg3ZjVmYy0wZjFlLTQ1MzYtYTY3MS1iZjZmYzcwZDcyOTMiLCJvcmciOiJvcmdfbWYzandmdW14aGV6amFteiIsInJvbGUiOiJPUkdfQURNSU4iLCJzaWQiOiJzZXNzX3dpYUZtb3VyRE0iLCJmaXJzdEZhY3RvciI6InNtcyIsInN0YXRlIjoibWZhX3BlbmRpbmciLCJpYXQiOjE3NTY4ODkzNzcsImV4cCI6MTc1Njg4OTk3NywiYXVkIjoibWZhIiwianRpIjoibWZhXzE3NTY4ODkzNzc4MzAifQ.OJGFlzAvplI44lh9B7qKSzWeoietrV-YE4l4ne4wVxk\",\n  \"code\": \"313366\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{identity_base}}/v1/auth/mfa/verify/totp",
+							"host": [
+								"{{identity_base}}"
+							],
+							"path": [
+								"v1",
+								"auth",
+								"mfa",
+								"verify",
+								"totp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "Auth: Refresh",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);",
 									"const d = pm.response.json();",
 									"pm.environment.set('accessToken', d.accessToken || '');",
 									"pm.environment.set('refreshToken', d.refreshToken || '');"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjNjg3ZjVmYy0wZjFlLTQ1MzYtYTY3MS1iZjZmYzcwZDcyOTMiLCJvcmciOiJvcmdfbWYzandmdW14aGV6amFteiIsInJvbGUiOiJPUkdfQURNSU4iLCJzaWQiOiJzZXNzX3FBMmdmWWRWT1UiLCJpYXQiOjE3NTY4ODk0ODIsImV4cCI6MTc1Njg5MDM4Mn0.2JtwjRAyP4zeYxT_2F84uPn6KIqMit4dTf7C9-WkHyE",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{bearer-token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "POST",
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+							"raw": "{\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaWQiOiJzZXNzX3FBMmdmWWRWT1UiLCJzdWIiOiJjNjg3ZjVmYy0wZjFlLTQ1MzYtYTY3MS1iZjZmYzcwZDcyOTMiLCJpYXQiOjE3NTY4ODk0ODIsImV4cCI6MTc1OTQ4MTQ4Mn0.mZbbxlWbKRqRCg1De1tM7tgqeU4jCTuLi9YjcbF4SPw\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{identity_base}}/v1/auth/refresh",
@@ -174,10 +299,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -1106,148 +1232,310 @@
 			"name": "Registrar Service (http://localhost:4011)",
 			"item": [
 				{
-				"name": "Health",
-				"request": {
-					"auth": { "type": "noauth" },
-					"method": "GET",
-					"header": [],
-					"url": { "raw": "{{registrar_base}}/v1/health", "host": ["{{registrar_base}}"], "path": ["v1","health"] }
-				},
-				"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-				},
-				{
-				"name": "BRSKI (public)",
-				"item": [
-					{
-					"name": "Pledge Start",
+					"name": "Health",
 					"request": {
-						"auth": { "type": "noauth" },
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"pledgeId\": \"{{device_id}}\"\n}" },
-						"url": { "raw": "{{registrar_base}}/v1/brski/pledge/start", "host": ["{{registrar_base}}"], "path": ["v1","brski","pledge","start"] }
-					},
-					"event": [{
-						"listen": "test",
-						"script": {
-						"type": "text/javascript",
-						"exec": [
-							"pm.test('200 OK', ()=>pm.response.code===200);",
-							"const d = pm.response.json();",
-							"pm.environment.set('sessionId', d.sessionId || '');",
-							"if (d.voucher && d.voucher.orgId) pm.environment.set('org_id', d.voucher.orgId);"
-						]
-						}
-					}]
-					},
-					{
-					"name": "Pledge Enroll",
-					"request": {
-						"auth": { "type": "noauth" },
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}" },
-						"url": { "raw": "{{registrar_base}}/v1/brski/pledge/enroll", "host": ["{{registrar_base}}"], "path": ["v1","brski","pledge","enroll"] }
-					},
-					"event": [{
-						"listen": "test",
-						"script": {
-						"type": "text/javascript",
-						"exec": [
-							"pm.test('200 OK', ()=>pm.response.code===200);",
-							"const d = pm.response.json();",
-							"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
-							"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
-							"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
-						]
-						}
-					}]
-					}
-				]
-				},
-				{
-				"name": "Manual (s2s)",
-				"event": [{
-					"listen": "prerequest",
-					"script": { "type": "text/javascript", "exec": ["pm.request.headers.add({key: 'x-service-key', value: '{{service_key}}'});"] }
-				}],
-				"item": [
-					{
-					"name": "Issue (CSR → cert)",
-					"request": {
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}" },
-						"url": { "raw": "{{registrar_base}}/v1/manual/issue", "host": ["{{registrar_base}}"], "path": ["v1","manual","issue"] }
-					},
-					"event": [{
-						"listen": "test",
-						"script": {
-						"type": "text/javascript",
-						"exec": [
-							"pm.test('200 OK', ()=>pm.response.code===200);",
-							"const d = pm.response.json();",
-							"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);"
-						]
-						}
-					}]
-					},
-					{
-					"name": "Revoke (by serial)",
-					"request": {
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"serial\": \"{{last_serial}}\",\n  \"reason\": \"keyCompromise\"\n}" },
-						"url": { "raw": "{{registrar_base}}/v1/manual/revoke", "host": ["{{registrar_base}}"], "path": ["v1","manual","revoke"] }
-					},
-					"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-					},
-					{
-					"name": "Bulk Issue (CSV → ZIP)",
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-						"mode": "formdata",
-						"formdata": [
-							{ "key": "csv", "type": "file", "src": "/path/to/batch.csv", "contentType": "text/csv" }
-						]
+						"auth": {
+							"type": "noauth"
 						},
-						"url": { "raw": "{{registrar_base}}/v1/manual/bulk/issue", "host": ["{{registrar_base}}"], "path": ["v1","manual","bulk","issue"] }
-					},
-					"event": [{
-						"listen": "test",
-						"script": {
-						"type": "text/javascript",
-						"exec": [
-							"pm.test('200 OK', ()=>pm.response.code===200);",
-							"pm.test('is ZIP', ()=>/application\\/zip/i.test(pm.response.headers.get('content-type')||''));",
-							"pm.test('has filename', ()=>/attachment;\\s*filename=/.test(pm.response.headers.get('content-disposition')||''));"
-						]
-						}
-					}]
-					}
-				]
-				},
-				{
-				"name": "Devices (public)",
-				"item": [
-					{
-					"name": "List by orgId",
-					"request": {
-						"auth": { "type": "noauth" },
 						"method": "GET",
 						"header": [],
 						"url": {
-						"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
-						"host": ["{{registrar_base}}"],
-						"path": ["v1","devices"],
-						"query": [{ "key": "orgId", "value": "{{org_id}}" }]
+							"raw": "{{registrar_base}}/v1/health",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
 						}
 					},
-					"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-					}
-				]
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "BRSKI (public)",
+					"item": [
+						{
+							"name": "Pledge Start",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pledgeId\": \"{{device_id}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/brski/pledge/start",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"brski",
+										"pledge",
+										"start"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"pm.environment.set('sessionId', d.sessionId || '');",
+											"if (d.voucher && d.voucher.orgId) pm.environment.set('org_id', d.voucher.orgId);"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Pledge Enroll",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/brski/pledge/enroll",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"brski",
+										"pledge",
+										"enroll"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
+											"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
+											"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
+										]
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Manual (s2s)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.add({key: 'x-service-key', value: '{{service_key}}'});"
+								]
+							}
+						}
+					],
+					"item": [
+						{
+							"name": "Issue (CSR → cert)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/manual/issue",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"manual",
+										"issue"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Revoke (by serial)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"serial\": \"{{last_serial}}\",\n  \"reason\": \"keyCompromise\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/manual/revoke",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"manual",
+										"revoke"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Bulk Issue (CSV → ZIP)",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "csv",
+											"type": "file",
+											"src": "/path/to/batch.csv",
+											"contentType": "text/csv"
+										}
+									]
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/manual/bulk/issue",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"manual",
+										"bulk",
+										"issue"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"pm.test('is ZIP', ()=>/application\\/zip/i.test(pm.response.headers.get('content-type')||''));",
+											"pm.test('has filename', ()=>/attachment;\\s*filename=/.test(pm.response.headers.get('content-disposition')||''));"
+										]
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Devices (public)",
+					"item": [
+						{
+							"name": "List by orgId",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices"
+									],
+									"query": [
+										{
+											"key": "orgId",
+											"value": "{{org_id}}"
+										}
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							]
+						}
+					]
 				}
 			],
 			"description": "Registrar endpoints for BRSKI/EST (public) and manual ops (S2S)."
@@ -1256,63 +1544,189 @@
 			"name": "PKI Service (http://localhost:4010)",
 			"item": [
 				{
-				"name": "Health",
-				"request": {
-					"auth": { "type": "noauth" },
-					"method": "GET",
-					"header": [],
-					"url": { "raw": "{{pki_base}}/v1/health", "host": ["{{pki_base}}"], "path": ["v1","health"] }
-				},
-				"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-				},
-				{
-				"name": "CRL (json)",
-				"request": {
-					"auth": { "type": "noauth" },
-					"method": "GET",
-					"header": [],
-					"url": { "raw": "{{pki_base}}/v1/crl.json", "host": ["{{pki_base}}"], "path": ["v1","crl.json"] }
-				},
-				"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-				},
-				{
-				"name": "Chain (PEM bundle)",
-				"request": {
-					"auth": { "type": "noauth" },
-					"method": "GET",
-					"header": [],
-					"url": { "raw": "{{pki_base}}/v1/chain.pem", "host": ["{{pki_base}}"], "path": ["v1","chain.pem"] }
-				},
-				"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-				},
-				{
-				"name": "Certificates (s2s)",
-				"event": [{
-					"listen": "prerequest",
-					"script": { "type": "text/javascript", "exec": ["pm.request.headers.add({key:'x-service-key', value: '{{service_key}}'});"] }
-				}],
-				"item": [
-					{
-					"name": "Issue from CSR",
+					"name": "Health",
 					"request": {
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}" },
-						"url": { "raw": "{{pki_base}}/v1/certificates/issue", "host": ["{{pki_base}}"], "path": ["v1","certificates","issue"] }
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/health",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
 					},
-					"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-					},
-					{
-					"name": "Revoke by serial",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "CRL (json)",
 					"request": {
-						"method": "POST",
-						"header": [{ "key": "content-type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n  \"serial\": \"{{last_serial}}\",\n  \"reason\": \"keyCompromise\"\n}" },
-						"url": { "raw": "{{pki_base}}/v1/certificates/revoke", "host": ["{{pki_base}}"], "path": ["v1","certificates","revoke"] }
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/crl.json",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"crl.json"
+							]
+						}
 					},
-					"event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 OK', ()=>pm.response.code===200);"] } }]
-					}
-				]
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Chain (PEM bundle)",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{pki_base}}/v1/chain.pem",
+							"host": [
+								"{{pki_base}}"
+							],
+							"path": [
+								"v1",
+								"chain.pem"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Certificates (s2s)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.add({key:'x-service-key', value: '{{service_key}}'});"
+								]
+							}
+						}
+					],
+					"item": [
+						{
+							"name": "Issue from CSR",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{pki_base}}/v1/certificates/issue",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"certificates",
+										"issue"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							]
+						},
+						{
+							"name": "Revoke by serial",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"serial\": \"{{last_serial}}\",\n  \"reason\": \"keyCompromise\"\n}"
+								},
+								"url": {
+									"raw": "{{pki_base}}/v1/certificates/revoke",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"certificates",
+										"revoke"
+									]
+								}
+							},
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							]
+						}
+					]
 				}
 			],
 			"description": "Direct PKI ops (dev CA)."
@@ -1327,5 +1741,27 @@
 				"type": "string"
 			}
 		]
-	}
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
 }
