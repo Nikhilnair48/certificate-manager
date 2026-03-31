@@ -809,7 +809,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"user@example.com\",\n  \"phone\": \"+919999999999\",\n  \"organizationId\": \"{{orgId}}\"\n}",
+							"raw": "{\n  \"email\": \"nikhil.nair48@gmail.com\",\n  \"phone\": \"+919497264248\",\n  \"organizationId\": \"{{orgId}}\",\n  \"name\": \"Nikhil\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -878,7 +878,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{user_base}}/v1/users?email={{admin_email}}",
+							"raw": "{{user_base}}/v1/users?email=nikhil.nair48@gmail.com",
 							"host": [
 								"{{user_base}}"
 							],
@@ -889,7 +889,12 @@
 							"query": [
 								{
 									"key": "email",
-									"value": "{{admin_email}}"
+									"value": "{{admin_email}}",
+									"disabled": true
+								},
+								{
+									"key": "email",
+									"value": "nikhil.nair48@gmail.com"
 								}
 							]
 						}
@@ -955,7 +960,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"911234567891\"\n}",
+							"raw": "{\n  \"orgId\": \"org_mf3jwfumxhezjamz\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -982,10 +987,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
