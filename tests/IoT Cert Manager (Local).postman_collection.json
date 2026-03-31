@@ -1766,127 +1766,146 @@
 			"name": "IAM (Roles & Permissions)",
 			"item": [
 				{
-					"name": "Health",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{iam_base}}/v1/health"
-					}
+				"name": "Health",
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": "{{iam_base}}/v1/health"
+				}
 				},
 				{
-					"name": "Permissions: List",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{iam_base}}/v1/permissions"
-					}
+				"name": "Permissions: List",
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": "{{iam_base}}/v1/permissions"
+				}
 				},
 				{
-					"name": "Role Templates: List",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{iam_base}}/v1/roles/templates"
-					}
+				"name": "Role Templates: List",
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": "{{iam_base}}/v1/roles/templates"
+				}
 				},
 				{
-					"name": "Org Roles: Create",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"const res = pm.response.json();",
-									"if (res && res.id) {",
-									"  pm.environment.set('iam_roleId', res.id);",
-									"  pm.environment.set('iam_roleName', res.name || '');",
-									"}"
-								]
-							}
-						}
+				"name": "Org Roles: Create",
+				"event": [
+					{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+						"const res = pm.response.json();",
+						"if (res && res.id) {",
+						"  pm.environment.set('iam_roleId', res.id);",
+						"  pm.environment.set('iam_roleName', res.name || '');",
+						"}"
+						]
+					}
+					}
+				],
+				"request": {
+					"method": "POST",
+					"header": [
+					{ "key": "Content-Type", "value": "application/json" }
 					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Custom Operator\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\n    \"device.view\",\n    \"cert.view\"\n  ]\n}"
-						},
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles"
-					}
+					"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Custom Operator\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\n    \"device.view\",\n    \"cert.view\"\n  ]\n}"
+					},
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles"
+				}
 				},
 				{
-					"name": "Org Roles: List",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles"
-					}
+				"name": "Org Roles: List",
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles"
+				}
 				},
 				{
-					"name": "Org Roles: Get",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}"
-					}
+				"name": "Org Roles: Get",
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}"
+				}
 				},
 				{
-					"name": "Org Roles: Patch (rename/replace perms)",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Custom Operator (v2)\",\n  \"description\": \"Updated role\",\n  \"permissions\": [\n    \"device.view\",\n    \"device.manage\",\n    \"cert.view\"\n  ]\n}"
-						},
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}"
-					}
+				"name": "Org Roles: Patch (rename/replace perms)",
+				"request": {
+					"method": "PATCH",
+					"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+					],
+					"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Custom Operator (v2)\",\n  \"description\": \"Updated role\",\n  \"permissions\": [\n    \"device.view\",\n    \"device.manage\",\n    \"cert.view\"\n  ]\n}"
+					},
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}"
+				}
 				},
 				{
-					"name": "Assignments: Assign users to role",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"userIds\": [\"{{userId}}\"]\n}"
-						},
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}/assign"
-					}
+				"name": "Assignments: Assign users to role",
+				"request": {
+					"method": "POST",
+					"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+					],
+					"body": {
+					"mode": "raw",
+					"raw": "{\n  \"userIds\": [\"{{userId}}\"]\n}"
+					},
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}/assign"
+				}
 				},
 				{
-					"name": "Assignments: Unassign users from role",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"userIds\": [\"{{userId}}\"]\n}"
-						},
-						"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}/unassign"
+				"name": "Assignments: Unassign users from role",
+				"request": {
+					"method": "POST",
+					"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+					],
+					"body": {
+					"mode": "raw",
+					"raw": "{\n  \"userIds\": [\"{{userId}}\"]\n}"
+					},
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}/unassign"
+				}
+				},
+				{
+				"name": "S2S: Effective permissions (by userId)",
+				"event": [
+					{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+						"const res = pm.response.json();",
+						"if (res && res.aclVersion) pm.environment.set('iam_aclVersion', String(res.aclVersion));",
+						"if (res && res.permissions) pm.environment.set('iam_effective_permissions', JSON.stringify(res.permissions));"
+						]
 					}
+					}
+				],
+				"request": {
+					"method": "GET",
+					"header": [
+					{ "key": "x-service-key", "value": "{{service_key}}" }
+					],
+					"url": "{{iam_base}}/v1/_s2s/organizations/{{orgId}}/effective-permissions/{{userId}}"
+				}
+				},
+				{
+				"name": "Org Roles: Delete",
+				"request": {
+					"method": "DELETE",
+					"header": [],
+					"url": "{{iam_base}}/v1/organizations/{{orgId}}/roles/{{iam_roleId}}"
+				}
 				}
 			]
 		}
