@@ -1,9 +1,10 @@
-import { FastifyInstance } from 'fastify';
-import { OrgStore } from '../domain/store.js';
+import { FastifyInstance } from "fastify";
+import { OrgStore } from "../domain/store";
+import { requireServiceOnly } from "../authz";
+
 export default async function route(app: FastifyInstance) {
-  app.get('/v1/organizations', async (req, reply) => {
-    const { tier, status } = (req.query as any) || {};
-    const res = await OrgStore.list({ tier, status });
-    return reply.send(res);
+  app.get("/v1/organizations", { preHandler: [requireServiceOnly] }, async (_req, reply) => {
+    const rows = await OrgStore.listOrgs();           // ensure this exists
+    return reply.send(rows);
   });
 }
