@@ -1,5 +1,6 @@
-import type { FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { errors } from "./errors";
+
 
 export const S2S_HEADER = "x-service-key";
 

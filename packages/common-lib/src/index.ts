@@ -7,3 +7,5 @@ export * from "./rateLimit";
 export * from "./otp";
 export * from "./mfaToken";
 export * from "./audit";
+export * from "./iamClient";
+export * from "./authz";
