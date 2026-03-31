@@ -1,10 +1,17 @@
 import { FastifyInstance } from 'fastify';
-import { UserStore } from '../store.js';
+import { requireUsersRead } from '../authz.js';
 
 export default async function route(app: FastifyInstance) {
-  app.get('/v1/users', async (req, reply) => {
-    const { status, orgId, phone, email } = (req.query as any) || {};
-    const res = await UserStore.list({ status, orgId, phone, email });
-    return reply.send(res);
+  app.get('/v1/users', { preHandler: [requireUsersRead] }, async (req, reply) => {
+    const q = (req.query ?? {}) as any;
+    const filters: { phone?: string; email?: string; status?: string; orgId?: string } = {};
+    if (q.phone)  filters.phone  = String(q.phone);
+    if (q.email)  filters.email  = String(q.email);
+    if (q.status) filters.status = String(q.status);
+    if (q.orgId)  filters.orgId  = String(q.orgId);
+
+    const { UserStore } = await import('../store.js');
+    const rows = await UserStore.list(filters);
+    return reply.send(rows);
   });
 }
