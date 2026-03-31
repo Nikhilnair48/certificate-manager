@@ -1251,41 +1251,24 @@
 			"name": "Registrar Service (http://localhost:4011)",
 			"item": [
 				{
-					"name": "Health",
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{registrar_base}}/v1/health",
-							"host": [
-								"{{registrar_base}}"
-							],
-							"path": [
-								"v1",
-								"health"
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
-							}
-						}
-					]
-				},
-				{
 					"name": "BRSKI (public)",
 					"item": [
 						{
 							"name": "Pledge Start",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"pm.environment.set('sessionId', d.sessionId || '');",
+											"if (d.voucher && d.voucher.orgId) pm.environment.set('org_id', d.voucher.orgId);"
+										]
+									}
+								}
+							],
 							"request": {
 								"auth": {
 									"type": "noauth"
@@ -1314,6 +1297,10 @@
 									]
 								}
 							},
+							"response": []
+						},
+						{
+							"name": "Pledge Enroll",
 							"event": [
 								{
 									"listen": "test",
@@ -1322,15 +1309,13 @@
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"const d = pm.response.json();",
-											"pm.environment.set('sessionId', d.sessionId || '');",
-											"if (d.voucher && d.voucher.orgId) pm.environment.set('org_id', d.voucher.orgId);"
+											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
+											"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
+											"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
 										]
 									}
 								}
-							]
-						},
-						{
-							"name": "Pledge Enroll",
+							],
 							"request": {
 								"auth": {
 									"type": "noauth"
@@ -1359,6 +1344,15 @@
 									]
 								}
 							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Manual (s2s)",
+					"item": [
+						{
+							"name": "Issue (CSR → cert)",
 							"event": [
 								{
 									"listen": "test",
@@ -1367,32 +1361,11 @@
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"const d = pm.response.json();",
-											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
-											"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
-											"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
+											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);"
 										]
 									}
 								}
-							]
-						}
-					]
-				},
-				{
-					"name": "Manual (s2s)",
-					"event": [
-						{
-							"listen": "prerequest",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"pm.request.headers.add({key: 'x-service-key', value: '{{service_key}}'});"
-								]
-							}
-						}
-					],
-					"item": [
-						{
-							"name": "Issue (CSR → cert)",
+							],
 							"request": {
 								"method": "POST",
 								"header": [
@@ -1417,22 +1390,21 @@
 									]
 								}
 							},
+							"response": []
+						},
+						{
+							"name": "Revoke (by serial)",
 							"event": [
 								{
 									"listen": "test",
 									"script": {
 										"type": "text/javascript",
 										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);",
-											"const d = pm.response.json();",
-											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);"
+											"pm.test('200 OK', ()=>pm.response.code===200);"
 										]
 									}
 								}
-							]
-						},
-						{
-							"name": "Revoke (by serial)",
+							],
 							"request": {
 								"method": "POST",
 								"header": [
@@ -1457,20 +1429,23 @@
 									]
 								}
 							},
+							"response": []
+						},
+						{
+							"name": "Bulk Issue (CSV → ZIP)",
 							"event": [
 								{
 									"listen": "test",
 									"script": {
 										"type": "text/javascript",
 										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);"
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"pm.test('is ZIP', ()=>/application\\/zip/i.test(pm.response.headers.get('content-type')||''));",
+											"pm.test('has filename', ()=>/attachment;\\s*filename=/.test(pm.response.headers.get('content-disposition')||''));"
 										]
 									}
 								}
-							]
-						},
-						{
-							"name": "Bulk Issue (CSV → ZIP)",
+							],
 							"request": {
 								"method": "POST",
 								"header": [],
@@ -1479,9 +1454,9 @@
 									"formdata": [
 										{
 											"key": "csv",
+											"contentType": "text/csv",
 											"type": "file",
-											"src": "/path/to/batch.csv",
-											"contentType": "text/csv"
+											"src": "/path/to/batch.csv"
 										}
 									]
 								},
@@ -1498,19 +1473,18 @@
 									]
 								}
 							},
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"type": "text/javascript",
-										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);",
-											"pm.test('is ZIP', ()=>/application\\/zip/i.test(pm.response.headers.get('content-type')||''));",
-											"pm.test('has filename', ()=>/attachment;\\s*filename=/.test(pm.response.headers.get('content-disposition')||''));"
-										]
-									}
-								}
-							]
+							"response": []
+						}
+					],
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.request.headers.add({key: 'x-service-key', value: '{{service_key}}'});"
+								]
+							}
 						}
 					]
 				},
@@ -1519,6 +1493,17 @@
 					"item": [
 						{
 							"name": "List by orgId",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										]
+									}
+								}
+							],
 							"request": {
 								"auth": {
 									"type": "noauth"
@@ -1542,19 +1527,41 @@
 									]
 								}
 							},
-							"event": [
-								{
-									"listen": "test",
-									"script": {
-										"type": "text/javascript",
-										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);"
-										]
-									}
-								}
-							]
+							"response": []
 						}
 					]
+				},
+				{
+					"name": "Health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200 OK', ()=>pm.response.code===200);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{registrar_base}}/v1/health",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"health"
+							]
+						}
+					},
+					"response": []
 				}
 			],
 			"description": "Registrar endpoints for BRSKI/EST (public) and manual ops (S2S)."
