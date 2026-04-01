@@ -1362,6 +1362,72 @@
 			"name": "Registrar Service (http://localhost:4011)",
 			"item": [
 				{
+					"name": "Devices: Create",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev_demo_001\",\n  \"metadata\": {\n    \"friendlyName\": \"Demo device 1\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							]
+						}
+					}
+				},
+				{
+					"name": "Devices: List by Org",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{org_id}}"
+								}
+							]
+						}
+					}
+				},
+				{
 					"name": "BRSKI (public)",
 					"item": [
 						{
@@ -1370,13 +1436,14 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"const d = pm.response.json();",
 											"pm.environment.set('sessionId', d.sessionId || '');",
 											"if (d.voucher && d.voucher.orgId) pm.environment.set('org_id', d.voucher.orgId);"
-										]
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
@@ -1416,14 +1483,15 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"const d = pm.response.json();",
 											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
 											"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
 											"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
-										]
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
@@ -1548,12 +1616,13 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"pm.test('is ZIP', ()=>/application\\/zip/i.test(pm.response.headers.get('content-type')||''));",
 											"pm.test('has filename', ()=>/attachment;\\s*filename=/.test(pm.response.headers.get('content-disposition')||''));"
-										]
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
@@ -1608,10 +1677,11 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
-											"pm.test('200 OK', ()=>pm.response.code===200);"
-										]
+											"pm.test('200 OK', ()=>pm.response.code === 200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
