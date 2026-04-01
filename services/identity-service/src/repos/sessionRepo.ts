@@ -1,78 +1,139 @@
 import { pool } from "../db.js";
 import type { Session } from "../models.js";
 
+// --- Mappers ---------------------------------------------------------------
 function rowToSession(r: any): Session {
-  const iso = (d: any) => (d?.toISOString?.() ?? d);
   return {
     sid: r.sid,
     userId: r.user_id,
     organizationId: r.organization_id,
     role: r.role,
     refreshToken: r.refresh_token,
-    expiresAt: iso(r.expires_at),
-    revoked: !!r.revoked,
+    expiresAt: r.expires_at?.toISOString?.() ?? r.expires_at,
     ip: r.ip ?? null,
     userAgent: r.user_agent ?? null,
-    createdAt: iso(r.created_at),
-    updatedAt: iso(r.updated_at),
+    revoked: !!r.revoked,
+    createdAt: r.created_at?.toISOString?.() ?? r.created_at,
+    updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at,
   };
 }
 
-export async function create(input: {
-  sid: string;
-  userId: string;
-  organizationId?: string | null;
-  role: "SUPERADMIN" | "ORG_ADMIN" | "ORG_USER";
-  refreshToken: string;
-  expiresAt: string;         // ISO
-  ip?: string | null;
-  userAgent?: string | null;
-}): Promise<Session> {
-  const { sid, userId, organizationId, role, refreshToken, expiresAt, ip, userAgent } = input;
-  const res = await pool.query(
-    `INSERT INTO sessions (sid, user_id, organization_id, role, refresh_token, expires_at, ip, user_agent)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-     ON CONFLICT (sid) DO UPDATE SET
-       refresh_token = EXCLUDED.refresh_token,
-       expires_at    = EXCLUDED.expires_at,
-       ip            = EXCLUDED.ip,
-       user_agent    = EXCLUDED.user_agent,
-       updated_at    = now()
-     RETURNING *`,
-    [sid, userId, organizationId ?? null, role, refreshToken, new Date(expiresAt), ip ?? null, userAgent ?? null]
-  );
-  return rowToSession(res.rows[0]);
-}
+// --- Repo API --------------------------------------------------------------
+export const SessionRepo = {
+  // NOTE: sid comes from the caller so it matches the JWT
+  async create(input: {
+    sid: string;
+    userId: string;
+    organizationId: string | null;      // <- name matches DB column mapping
+    role: "SUPERADMIN" | "ORG_ADMIN" | "ORG_USER";
+    refreshToken: string;
+    expiresAt: Date;                     // timestamptz
+    ip?: string | null;
+    userAgent?: string | null;
+  }): Promise<Session> {
+    const res = await pool.query(
+      `INSERT INTO sessions
+         (sid, user_id, organization_id, role, refresh_token, expires_at, ip, user_agent, revoked)
+       VALUES
+         ($1 , $2     , $3              , $4  , $5           , $6        , $7 , $8       , false)
+       RETURNING *`,
+      [
+        input.sid,
+        input.userId,
+        input.organizationId,
+        input.role,
+        input.refreshToken,
+        input.expiresAt,
+        input.ip ?? null,
+        input.userAgent ?? null,
+      ]
+    );
+    return rowToSession(res.rows[0]);
+  },
 
-export async function getBySid(sid: string): Promise<Session | null> {
-  const res = await pool.query(`SELECT * FROM sessions WHERE sid = $1`, [sid]);
-  return res.rowCount ? rowToSession(res.rows[0]) : null;
-}
+  async getBySid(sid: string): Promise<Session | null> {
+    const res = await pool.query(`SELECT * FROM sessions WHERE sid = $1`, [sid]);
+    return res.rowCount ? rowToSession(res.rows[0]) : null;
+  },
 
-export async function setRefresh(sid: string, refreshToken: string): Promise<void> {
-  await pool.query(
-    `UPDATE sessions SET refresh_token = $2, updated_at = now() WHERE sid = $1`,
-    [sid, refreshToken]
-  );
-}
+  async getActiveBySid(sid: string): Promise<Session | null> {
+    const res = await pool.query(
+      `SELECT * FROM sessions
+        WHERE sid = $1 AND revoked = false AND expires_at > now()`,
+      [sid]
+    );
+    return res.rowCount ? rowToSession(res.rows[0]) : null;
+  },
 
-export async function revoke(sid: string): Promise<void> {
-  await pool.query(`UPDATE sessions SET revoked = TRUE, updated_at = now() WHERE sid = $1`, [sid]);
-}
+  async getActiveBySidAndToken(sid: string, refreshToken: string): Promise<Session | null> {
+    const res = await pool.query(
+      `SELECT * FROM sessions
+        WHERE sid = $1
+          AND refresh_token = $2
+          AND revoked = false
+          AND expires_at > now()`,
+      [sid, refreshToken]
+    );
+    return res.rowCount ? rowToSession(res.rows[0]) : null;
+  },
 
-/** Delete expired or revoked sessions. Returns number deleted. */
-export async function cleanup(limit = 1000): Promise<number> {
-  const res = await pool.query(
-    `WITH doomed AS (
-       SELECT sid FROM sessions
-        WHERE revoked = TRUE OR expires_at < now()
-        LIMIT $1
-     )
-     DELETE FROM sessions s
-     USING doomed d
-     WHERE s.sid = d.sid
-     RETURNING s.sid`,
-    [limit]
-  );
-  return res.rowCount;
-}
+  async rotateRefresh(sid: string, newRefreshToken: string, newExpiresAt: Date): Promise<Session | null> {
+    const res = await pool.query(
+      `UPDATE sessions
+          SET refresh_token = $2,
+              expires_at    = $3,
+              updated_at    = now()
+        WHERE sid = $1
+          AND revoked = false
+        RETURNING *`,
+      [sid, newRefreshToken, newExpiresAt]
+    );
+    return res.rowCount ? rowToSession(res.rows[0]) : null;
+  },
+
+  async revokeBySid(sid: string): Promise<boolean> {
+    const res = await pool.query(
+      `UPDATE sessions SET revoked = true, updated_at = now()
+        WHERE sid = $1 AND revoked = false`,
+      [sid]
+    );
+    return res.rowCount > 0;
+  },
+
+  async revokeAllForUser(userId: string): Promise<number> {
+    const res = await pool.query(
+      `UPDATE sessions
+          SET revoked = true, updated_at = now()
+        WHERE user_id = $1 AND revoked = false`,
+      [userId]
+    );
+    return res.rowCount;
+  },
+
+  async listForUser(userId: string): Promise<Session[]> {
+    const res = await pool.query(
+      `SELECT * FROM sessions WHERE user_id = $1 ORDER BY created_at DESC`,
+      [userId]
+    );
+    return res.rows.map(rowToSession);
+  },
+
+  // Used by index.ts background janitor
+  async cleanup(limit = 500): Promise<number> {
+    const res = await pool.query(
+      `WITH doomed AS (
+         SELECT sid
+           FROM sessions
+          WHERE revoked = true OR expires_at <= now()
+          ORDER BY updated_at ASC
+          LIMIT $1
+       )
+       DELETE FROM sessions s
+       USING doomed d
+       WHERE s.sid = d.sid
+       RETURNING s.sid`,
+      [limit]
+    );
+    return res.rowCount ?? 0;
+  },
+};
