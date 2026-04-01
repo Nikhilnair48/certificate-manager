@@ -4,6 +4,8 @@ import axios from "axios";
 import { createLogger, errors } from "@app/common-lib";
 import { z } from "zod";
 
+import jwtAuth from "./plugins/jwt.js";
+
 const log = createLogger("gateway");
 const app = Fastify({ loggerInstance: log });
 
@@ -68,6 +70,21 @@ app.post("/forgot-password", async (req, reply) => {
 });
 
 app.get("/health", async () => ({ ok: true }));
+
+app.register(jwtAuth, {
+  publicPaths: ["/health", "/login", "/forgot-password"]
+});
+
+function s2sWithUser(base: string, req: any) {
+  const headers: any = { "x-service-key": SERVICE_KEY };
+  if (req.user) {
+    headers["x-rq-user"] = JSON.stringify(req.user); // future-proof
+    headers["x-user-id"] = req.user.sub;             // backward-compat
+    if (req.user.org) headers["x-org-id"] = req.user.org;
+    if (req.user.role) headers["x-role"] = req.user.role;
+  }
+  return axios.create({ baseURL: base, headers });
+}
 
 const port = Number(process.env.PORT || 4004);
 app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
