@@ -1,4 +1,3 @@
-// src/db.ts
 import { Pool } from 'pg';
 
 const {
