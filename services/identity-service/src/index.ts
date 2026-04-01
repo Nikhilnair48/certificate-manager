@@ -9,8 +9,8 @@ import {
 } from "@app/common-lib";
 import { mintMfaToken, verifyMfaToken, MfaTokenPayload } from "@app/common-lib";
 
-// ⬇️ DB-backed sessions
-import { SessionStore } from "./domain/store.js";
+
+import { SessionStore } from "./domain/store";
 
 // ────────────────────────────────────────────────────────────────────────────────
 // Setup
@@ -77,9 +77,22 @@ async function lookupUserIdByContact(orgId: string, phone?: string, email?: stri
   if (!data || !data.userId) throw errors.notFound("user not found for org + contact");
   return data.userId as string;
 }
-async function getMembership(orgId: string, userId: string): Promise<{ role: Role; loginFactorsRequired: Channel[] }> {
-  const { data } = await axios.get(`${ORG_URL}/v1/_s2s/organizations/${orgId}/memberships/by-user/${userId}`, s2s);
-  return data as { role: Role; loginFactorsRequired: Channel[] };
+async function getMembership(
+  orgId: string,
+  userId: string
+): Promise<{ role: Role; loginFactorsRequired: Channel[] }> {
+  try {
+    const { data } = await axios.get(
+      `${ORG_URL}/v1/_s2s/organizations/${orgId}/memberships/by-user/${userId}`,
+      s2s
+    );
+    return data as { role: Role; loginFactorsRequired: Channel[] };
+  } catch (e: any) {
+    if (axios.isAxiosError(e) && e.response?.status === 404) {
+      throw errors.notFound("membership not found for user in organization");
+    }
+    throw e;
+  }
 }
 async function getOrgPolicy(orgId: string): Promise<{
   securityPolicy?: { requireMfaFor?: "ADMINS_ONLY" | "ALL_USERS", allowedFactors?: Channel[] }
