@@ -94,10 +94,11 @@ async function getMembership(
     throw e;
   }
 }
-async function getOrgPolicy(orgId: string): Promise<{
+
+async function getOrgPolicy(orgId: string, userId: string): Promise<{
   securityPolicy?: { requireMfaFor?: "ADMINS_ONLY" | "ALL_USERS", allowedFactors?: Channel[] }
 }> {
-  const { data } = await axios.get(`${ORG_URL}/v1/organizations/${orgId}`);
+  const { data } = await axios.get(`${ORG_URL}/v1/organizations/${orgId}`, { headers: { "x-service-key": SERVICE_KEY, "x-user-id": userId } });
   return data;
 }
 function policyRequiresMfa(role: Role, policy?: { requireMfaFor?: "ADMINS_ONLY" | "ALL_USERS" }) {
@@ -190,16 +191,20 @@ app.post("/v1/auth/login/request", async (req, reply) => {
   const { organizationId, phone, email } = ReqLogin.parse(req.body);
   const userId = await lookupUserIdByContact(organizationId, phone, email);
   const { role, loginFactorsRequired } = await getMembership(organizationId, userId);
-  const policy = await getOrgPolicy(organizationId);
+  
+  const { securityPolicy } = await getOrgPolicy(organizationId, userId); // now used
+  const allowed = new Set<Channel>(securityPolicy?.allowedFactors ?? ["SMS","EMAIL"]);
+  let required: Channel[] =
+    Array.isArray(loginFactorsRequired) && loginFactorsRequired.length
+    ? (loginFactorsRequired as Channel[])
+    : (email && phone ? ["EMAIL","SMS"] : email ? ["EMAIL"] : ["SMS"]);
 
   const loginId = newId("otp");
   const session: LoginSession = {
     orgId: organizationId,
     userId,
     role,
-    required: Array.isArray(loginFactorsRequired) && loginFactorsRequired.length
-      ? (loginFactorsRequired as Channel[])
-      : (email ? ["EMAIL"] : ["SMS"]),
+    required: required.filter(ch => allowed.has(ch)),
     verified: new Set()
   };
 
@@ -269,7 +274,7 @@ app.post("/v1/auth/login/verify", async (req, reply) => {
     return reply.send({ loginId, status: "PENDING", remaining: remaining.map(r => r.toLowerCase()) });
   }
 
-  const { securityPolicy } = await getOrgPolicy(s.orgId);
+  const { securityPolicy } = await getOrgPolicy(s.orgId, s.userId);
   if (policyRequiresMfa(s.role, securityPolicy)) {
     const token = mintMfaToken({ sub: s.userId, org: s.orgId, role: s.role, sid: newId("sess"), firstFactor: "sms" });
     loginStore.delete(loginId);
