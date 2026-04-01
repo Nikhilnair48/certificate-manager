@@ -16,6 +16,19 @@ const app = Fastify({ loggerInstance: log });
 const PORT = Number(process.env.PORT || 4001);
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
 
+// Map JWT errors to 401 instead of bubbling as 500
+app.setErrorHandler((err, _req, reply) => {
+  const msg = String(err?.message || "");
+  if (err?.name === "TokenExpiredError" || /jwt expired/i.test(msg)) {
+    return reply.code(401).send({ code: "UNAUTHENTICATED", message: "jwt expired" });
+  }
+  if (err?.name === "JsonWebTokenError") {
+    return reply.code(401).send({ code: "UNAUTHENTICATED", message: "invalid token" });
+  }
+  reply.send(err); // everything else unchanged
+});
+
+// Keep S2S protection for internal endpoints
 app.addHook("onRequest", async (req) => {
   const p = req.routerPath || req.url || "";
   if (p.includes("/_s2s/")) {
@@ -33,9 +46,7 @@ app.register(usersDeactivate);
 app.register(usersLookupInternal);
 
 async function start() {
-  // Verify DB connectivity early
-  await ping();
-
+  await ping(); // fail-fast on DB
   await app.listen({ port: PORT, host: "0.0.0.0" });
 }
 
