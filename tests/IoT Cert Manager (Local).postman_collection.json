@@ -843,10 +843,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -887,10 +888,23 @@
 					],
 					"request": {
 						"method": "POST",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "c687f5fc-0f1e-4536-a671-bf6fc70d7293",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "x-org-id",
+								"value": "org_mf3jwfumxhezjamz",
+								"type": "text",
+								"disabled": true
+							}
+						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"nikhil.nair48@gmail.com\",\n  \"phone\": \"+919497264248\",\n  \"organizationId\": \"{{orgId}}\",\n  \"name\": \"Nikhil\"\n}",
+							"raw": "{\n  \"email\": \"test2@gmail.com\",\n  \"phone\": \"+911231234123\",\n  \"orgId\": \"{{org_id}}\",\n  \"name\": \"Test\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -928,14 +942,14 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{user_base}}/v1/users/{{userId}}",
+							"raw": "{{user_base}}/v1/users/{{user_id}}",
 							"host": [
 								"{{user_base}}"
 							],
 							"path": [
 								"v1",
 								"users",
-								"{{userId}}"
+								"{{user_id}}"
 							]
 						}
 					},
@@ -959,7 +973,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{user_base}}/v1/users?email=nikhil.nair48@gmail.com",
+							"raw": "{{user_base}}/v1/users?email=test@gmail.com",
 							"host": [
 								"{{user_base}}"
 							],
@@ -975,7 +989,7 @@
 								},
 								{
 									"key": "email",
-									"value": "nikhil.nair48@gmail.com"
+									"value": "test@gmail.com"
 								}
 							]
 						}
@@ -1001,7 +1015,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"phone\": \"{{admin_phone}}\"\n}",
+							"raw": "{\n//   \"email\": \"{{admin_email}}\",\n  \"phone\": \"{{admin_phone}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1038,10 +1052,26 @@
 					],
 					"request": {
 						"method": "PATCH",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text"
+							},
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							},
+							{
+								"key": "x-org-id",
+								"value": "{{org_id}}",
+								"type": "text"
+							}
+						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"orgId\": \"org_mf3jwfumxhezjamz\"\n}",
+							"raw": "{\n  \"orgId\": \"org_mfasohn14uhr9csm\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
