@@ -1,4 +1,3 @@
-// packages/common-lib/src/authz.ts
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { IAMClient } from "./iamClient.js";
 
