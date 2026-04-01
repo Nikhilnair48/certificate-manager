@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@app/common-lib": "*",
-    "@fastify/multipart": "^10.0.1",
+    "@fastify/multipart": "^9.0.3",
     "axios": "^1.7.2",
     "csv-parse": "^5.5.5",
     "dotenv": "^17.2.1",
