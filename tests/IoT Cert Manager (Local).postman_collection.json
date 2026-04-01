@@ -461,7 +461,25 @@
 					],
 					"request": {
 						"method": "POST",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							},
+							{
+								"key": "x-org-id",
+								"value": "{{org_id}}",
+								"type": "text",
+								"disabled": true
+							}
+						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n  \"name\": \"{{org_name}}\",\n  \"tier\": \"{{org_tier}}\"\n}",
@@ -500,16 +518,33 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text"
+							},
+							{
+								"key": "x-org-id",
+								"value": "{{org_id}}",
+								"type": "text",
+								"disabled": true
+							}
+						],
 						"url": {
-							"raw": "{{org_base}}/v1/organizations/{{orgId}}",
+							"raw": "{{org_base}}/v1/organizations/{{org_id}}",
 							"host": [
 								"{{org_base}}"
 							],
 							"path": [
 								"v1",
 								"organizations",
-								"{{orgId}}"
+								"{{org_id}}"
 							]
 						}
 					},
@@ -531,7 +566,13 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							}
+						],
 						"url": {
 							"raw": "{{org_base}}/v1/organizations?tier={{org_tier}}",
 							"host": [
@@ -567,7 +608,18 @@
 					],
 					"request": {
 						"method": "PATCH",
-						"header": [],
+						"header": [
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text"
+							}
+						],
 						"body": {
 							"mode": "raw",
 							"raw": "{\n  \"securityPolicy\": {\n    \"requireMfaFor\": \"ADMINS_ONLY\",\n    \"allowedFactors\": [\n      \"SMS\",\n      \"EMAIL\"\n    ],\n    \"backupCodesRequired\": false\n  }\n}",
@@ -610,10 +662,22 @@
 					],
 					"request": {
 						"method": "POST",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text",
+								"disabled": true
+							},
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							}
+						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"userId\": \"c687f5fc-0f1e-4536-a671-bf6fc70d7293\",\n  \"role\": \"ADMIN\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
+							"raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -621,14 +685,14 @@
 							}
 						},
 						"url": {
-							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships",
+							"raw": "{{org_base}}/v1/organizations/{{org_id}}/memberships",
 							"host": [
 								"{{org_base}}"
 							],
 							"path": [
 								"v1",
 								"organizations",
-								"{{orgId}}",
+								"{{org_id}}",
 								"memberships"
 							]
 						}
@@ -651,16 +715,22 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text"
+							}
+						],
 						"url": {
-							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships",
+							"raw": "{{org_base}}/v1/organizations/{{org_id}}/memberships",
 							"host": [
 								"{{org_base}}"
 							],
 							"path": [
 								"v1",
 								"organizations",
-								"{{orgId}}",
+								"{{org_id}}",
 								"memberships"
 							]
 						}
@@ -683,10 +753,21 @@
 					],
 					"request": {
 						"method": "PATCH",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{user_id}}",
+								"type": "text"
+							},
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							}
+						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
+							"raw": "{\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
