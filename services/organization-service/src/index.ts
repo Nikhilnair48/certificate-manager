@@ -33,9 +33,10 @@ app.setErrorHandler((err, _req, reply) => {
   reply.send(err);
 });
 
-app.addHook('onRequest', async (req) => {
-  const p = req.routerPath || req.url || '';
-  if (p.startsWith('/v1/_s2s/')) {
+// Keep S2S for internal routes
+app.addHook("onRequest", async (req) => {
+  const p = req.routerPath || req.url || "";
+  if (p.startsWith("/v1/_s2s/")) {
     assertS2S(req, SERVICE_KEY);
   }
 });
@@ -52,14 +53,18 @@ app.register(mbrGetInternal);
 app.register(invPost);
 app.register(invAccept);
 
-app.listen({ port: PORT, host: '0.0.0.0' })
+app
+  .listen({ port: PORT, host: "0.0.0.0" })
   .then(async () => {
-    app.log.info('Server listening');
+    app.log.info("Server listening");
     try {
-      await query('select 1');
-      app.log.info('DB connected');
+      await query("select 1");
+      app.log.info("DB connected");
     } catch (e) {
-      app.log.error(e, 'DB connection failed');
+      app.log.error(e, "DB connection failed");
     }
   })
-  .catch((err) => { app.log.error(err); process.exit(1); });
+  .catch((err) => {
+    app.log.error(err);
+    process.exit(1);
+  });
