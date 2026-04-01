@@ -14,6 +14,7 @@ import brskiStart from "./routes/brski.start.route.js";
 import brskiEnroll from "./routes/brski.enroll.route.js";
 import devicesGet from "./routes/devices.get.route.js";
 import manualBulk from "./routes/manual.bulk.route.js";
+import devicesPost from "./routes/devices.post.route.js";
 
 const PORT = Number(process.env.PORT || 4011);
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
@@ -71,6 +72,8 @@ app.post("/v1/manual/revoke", async (req, reply) => {
 app.register(brskiStart);
 app.register(brskiEnroll);
 app.register(devicesGet);
+
+app.register(devicesPost);
 
 // Multipart for bulk endpoint
 await app.register(multipart, {
