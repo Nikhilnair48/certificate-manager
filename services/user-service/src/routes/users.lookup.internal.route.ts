@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { UserStore } from '../store.js';
+import { assertS2S } from '@app/common-lib';
 
 const Body = z.object({
   organizationId: z.string().min(1).optional(),
@@ -10,11 +11,25 @@ const Body = z.object({
 
 export default async function route(app: FastifyInstance) {
   app.post('/v1/users/lookup', async (req, reply) => {
+    // enforce S2S
+    assertS2S(req, process.env.SERVICE_KEY || 'dev-service-key');
+
     const { organizationId, phone, email } = Body.parse(req.body ?? {});
-    const list = await UserStore.list({ orgId: organizationId, phone: phone ?? undefined, email: email ?? undefined });
+    const list = await UserStore.list({
+      orgId: organizationId,
+      phone: phone ?? undefined,
+      email: email ?? undefined
+    });
+
     if (!list.length) return reply.code(200).send({ userId: null });
-    // If multiple, prefer ACTIVE, then most recent
-    const sorted = list.sort((a,b) => (a.status === 'ACTIVE' ? -1 : 1) - (b.status === 'ACTIVE' ? -1 : 1));
-    return reply.send({ userId: sorted[0].id });
+
+    // prefer ACTIVE, then most recent
+    const chosen = list.sort((a, b) => {
+      if (a.status === 'ACTIVE' && b.status !== 'ACTIVE') return -1;
+      if (b.status === 'ACTIVE' && a.status !== 'ACTIVE') return 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    })[0];
+
+    return reply.send({ userId: chosen.id });
   });
 }
