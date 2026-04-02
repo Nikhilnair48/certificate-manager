@@ -9,3 +9,4 @@ export * from "./mfaToken";
 export * from "./audit";
 export * from "./iamClient";
 export * from "./authz";
+export * from "./authGuard";
