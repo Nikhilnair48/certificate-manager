@@ -44,7 +44,9 @@ export default async function route(app: FastifyInstance) {
     const provided = (req.headers["x-service-key"] as string) || "";
     if (!SERVICE_KEY || provided !== SERVICE_KEY) throw errors.forbidden("invalid service key");
 
-    const mp = await req.file({ limits: { fileSize: Number(process.env.BULK_MAX_BYTES || 10 * 1024 * 1024) } });
+    const mp = await req.file({
+      limits: { fileSize: Number(process.env.BULK_MAX_BYTES || 10 * 1024 * 1024) },
+    });
     if (!mp) throw errors.validation("csv file field 'csv' required");
     if (mp.fieldname !== "csv") throw errors.validation("field must be named 'csv'");
     const buf = await mp.toBuffer();
@@ -52,17 +54,22 @@ export default async function route(app: FastifyInstance) {
 
     let recs: Row[];
     try {
-      const rows = parse(text, { columns: true, skip_empty_lines: true, trim: true });
+      const rows = parse(text, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+        bom: true,
+        relax_quotes: true,
+      });
       recs = rows.map((r: any) => ({
         device_id: String(r.device_id || r.deviceId || "").trim(),
         org_id: String(r.org_id || r.orgId || "").trim(),
-        csr_b64: String(r.csr_b64 || r.csr || "").trim(),
+        csr_input: String(r.csr_b64 || r.csr_pem || r.csr || "").trim(),
       }));
     } catch {
       throw errors.validation("invalid CSV");
     }
 
-    // Prepare ZIP stream
     const zip = new ZipFile();
     reply.header("Content-Type", "application/zip");
     reply.header("Content-Disposition", 'attachment; filename="cert-bundle.zip"');
@@ -71,38 +78,53 @@ export default async function route(app: FastifyInstance) {
     const results: string[] = ["device_id,org_id,status,serial,message"];
 
     for (const r of recs) {
-      if (!r.device_id || !r.org_id || !r.csr_b64) {
+      if (!r.device_id || !r.org_id || !r.csr_input) {
         results.push(`${r.device_id},${r.org_id},ERROR,,missing fields`);
         continue;
       }
       try {
-        const csrPem = Buffer.from(r.csr_b64, "base64").toString("utf8");
+        const csrPem = toPemFromMaybeBase64(r.csr_input);
+        if (!csrPem) {
+          results.push(`${r.device_id},${r.org_id},ERROR,,invalid csr field (expect PEM or base64(PEM))`);
+          continue;
+        }
+
         const resp = await axios.post(
           `${PKI_URL}/v1/certificates/issue`,
           { orgId: r.org_id, deviceId: r.device_id, csrPem },
           { headers: s2sHeaders(SERVICE_KEY) }
         );
+
         const { certPem, chainPem, meta } = resp.data as any;
+
+        // refresh device snapshot
+        try {
+          await upsertDevice({
+            orgId: r.org_id,
+            deviceId: r.device_id,
+            serial: meta?.serial,
+            notAfter: meta?.notAfter,
+          });
+        } catch (e) {
+          log.warn({ err: e, deviceId: r.device_id, orgId: r.org_id }, "snapshot upsert failed");
+        }
+
         const dir = `${r.device_id}/`;
         zip.addBuffer(Buffer.from(certPem, "utf8"), `${dir}device.crt`);
         zip.addBuffer(Buffer.from(chainPem, "utf8"), `${dir}chain.pem`);
         results.push(`${r.device_id},${r.org_id},ISSUED,${meta?.serial || ""},ok`);
       } catch (e: any) {
         const msg = e?.response?.data?.message || e?.message || "error";
-        results.push(`${r.device_id},${r.org_id},ERROR,,${msg.replaceAll(",", " ")}`);
+        results.push(`${r.device_id},${r.org_id},ERROR,,${String(msg).replaceAll(",", " ")}`);
       }
     }
 
-    const resultsCsv = results.join("\n");
-    zip.addBuffer(Buffer.from(resultsCsv, "utf8"), "results.csv");
+    zip.addBuffer(Buffer.from(results.join("\n"), "utf8"), "results.csv");
 
-    // Finalize the archive and stream to client
     await new Promise<void>((resolve, reject) => {
       zip.outputStream.once("error", reject);
       zip.outputStream.once("end", resolve);
       zip.end();
     });
-
-    // Fastify will finalize the response once the stream finishes.
   });
 }
