@@ -1,4 +1,4 @@
-import { render, defaultTemplateFor } from "../../templates";
+import { render, defaultTemplateFor } from "../templates";
 
 export async function sendSmsDev(opts: {
   to: string;

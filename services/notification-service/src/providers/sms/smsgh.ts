@@ -1,5 +1,5 @@
 import axios from "axios";
-import { render, defaultTemplateFor } from "../../templates";
+import { render, defaultTemplateFor } from "../templates";
 
 /**
  * SMSGatewayHub HTTP API
