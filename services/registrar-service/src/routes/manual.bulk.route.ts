@@ -3,11 +3,39 @@ import { createLogger, errors, s2sHeaders } from "@app/common-lib";
 import axios from "axios";
 import { parse } from "csv-parse/sync";
 import { ZipFile } from "yazl";
-import stream from "node:stream";
+import { upsertDevice } from "../repos/deviceRepo.js";
 
 const log = createLogger("registrar");
 
-type Row = { device_id: string; org_id: string; csr_b64: string };
+type Row = { device_id: string; org_id: string; csr_input: string };
+
+function toPemFromMaybeBase64(input: string): string {
+  const v0 = (input || "").trim();
+  if (!v0) return "";
+
+  const v1 = v0.includes("\\n") ? v0.replace(/\\n/g, "\n") : v0;
+
+  const looksPem =
+    v1.includes("BEGIN CERTIFICATE REQUEST") ||
+    v1.includes("BEGIN NEW CERTIFICATE REQUEST");
+
+  if (looksPem) {
+    return v1.replace(/\r\n/g, "\n");
+  }
+
+  try {
+    const decoded = Buffer.from(v1, "base64").toString("utf8");
+    if (
+      decoded.includes("BEGIN CERTIFICATE REQUEST") ||
+      decoded.includes("BEGIN NEW CERTIFICATE REQUEST")
+    ) {
+      return decoded.replace(/\r\n/g, "\n");
+    }
+  } catch {
+    /* ignore */
+  }
+  return "";
+}
 
 export default async function route(app: FastifyInstance) {
   app.post("/v1/manual/bulk/issue", async (req, reply) => {
