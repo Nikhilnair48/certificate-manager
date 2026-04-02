@@ -57,14 +57,42 @@ export async function createDevice(
   return ex.rows[0] as DeviceRow;
 }
 
+/** NEW: fetch a single device in an org */
+export async function getDevice(orgId: string, deviceId: string): Promise<DeviceRow | null> {
+  const r = await pool.query(
+    `select * from registrar.devices where org_id=$1 and device_id=$2`,
+    [orgId, deviceId]
+  );
+  return r.rows[0] || null;
+}
+
+/** NEW: patch metadata (replaces entire object) */
+export async function patchDeviceMetadata(
+  orgId: string,
+  deviceId: string,
+  metadata: Record<string, any> | null | undefined
+): Promise<DeviceRow | null> {
+  const metaJson = metadata != null ? JSON.stringify(metadata) : "{}";
+  const r = await pool.query(
+    `update registrar.devices
+        set metadata = $3::jsonb, updated_at = now()
+      where org_id=$1 and device_id=$2
+      returning *`,
+    [orgId, deviceId, metaJson]
+  );
+  return r.rows[0] || null;
+}
+
 export async function listDevices(orgId?: string): Promise<DeviceRow[]> {
   if (orgId) {
     const r = await pool.query(
       "select * from registrar.devices where org_id=$1 order by device_id asc",
       [orgId]
     );
-    return r.rows;
+    return r.rows as DeviceRow[];
   }
-  const r = await pool.query("select * from registrar.devices order by org_id asc, device_id asc");
-  return r.rows;
+  const r = await pool.query(
+    "select * from registrar.devices order by org_id asc, device_id asc"
+  );
+  return r.rows as DeviceRow[];
 }
