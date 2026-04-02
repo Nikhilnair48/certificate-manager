@@ -9,7 +9,6 @@ import {
 } from "@app/common-lib";
 import { mintMfaToken, verifyMfaToken, MfaTokenPayload } from "@app/common-lib";
 
-
 import { SessionStore } from "./domain/store";
 
 // ────────────────────────────────────────────────────────────────────────────────
@@ -32,6 +31,30 @@ const hash = (s: string) => Buffer.from(s).toString("base64"); // DEV placeholde
 
 type Role = "SUPERADMIN" | "ORG_ADMIN" | "ORG_USER";
 type Channel = "SMS" | "EMAIL";
+
+// --- helpers to normalize bearer + map JWT errors to 401s ----------------------
+function bearer(req: any) {
+  const auth = req.headers.authorization;
+  if (!auth) throw errors.unauthorized("authorization required");
+  return auth.replace(/^Bearer\s+/i, "");
+}
+
+function mapJwtErrors(reply: any, e: any, opts?: { refresh?: boolean }) {
+  const isExp = e?.name === "TokenExpiredError" || /jwt expired/i.test(e?.message || "");
+  if (isExp) {
+    return reply.code(401).send({
+      code: "UNAUTHENTICATED",
+      message: opts?.refresh ? "refresh token expired" : "jwt expired",
+    });
+  }
+  if (e?.name === "JsonWebTokenError") {
+    return reply.code(401).send({
+      code: "UNAUTHENTICATED",
+      message: opts?.refresh ? "invalid refresh token" : "invalid token",
+    });
+  }
+  throw e; // unexpected -> 500
+}
 
 // ────────────────────────────────────────────────────────────────────────────────
 // DEV in-memory stores (OTP/MFA state only — sessions are persisted)
