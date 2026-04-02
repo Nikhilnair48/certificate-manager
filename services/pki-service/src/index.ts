@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import Fastify from 'fastify';
 import { z } from 'zod';
-import { createLogger, errors, assertS2S } from '@app/common-lib';
+import { createLogger, errors, assertS2S, buildRequireOrgPerms } from '@app/common-lib';
 import { loadOrCreateCa, issueFromCsr, revoke as revokeCert, crlJson, getChainPem } from './ca.js';
 import { dbHealthCheck } from './db.js';
+import { getBySerial, listCertificates } from './repos/certRepo.js';
 
 const log = createLogger('pki');
 const app = Fastify({ loggerInstance: log });
@@ -11,7 +12,9 @@ const app = Fastify({ loggerInstance: log });
 const PORT = Number(process.env.PORT || 4010);
 const SERVICE_KEY = process.env.SERVICE_KEY || 'dev-service-key';
 
-// Healthy?
+// ────────────────────────────────────────────────────────────────────────────────
+// Health & public endpoints
+// ────────────────────────────────────────────────────────────────────────────────
 app.get('/v1/health', async () => {
   const db = await dbHealthCheck();
   return { ok: true, db };
@@ -26,13 +29,26 @@ app.get('/v1/chain.pem', async (_req, reply) => {
   return reply.send(getChainPem());
 });
 
-// S2S guard only for /v1/certificates/*
+// ────────────────────────────────────────────────────────────────────────────────
+// S2S guard for write endpoints under /v1/certificates/* that mutate state
+// ────────────────────────────────────────────────────────────────────────────────
 app.addHook('onRequest', async (req) => {
   const p = (req.routerPath || req.url || '');
-  if (p.startsWith('/v1/certificates/')) {
+  const s2sProtected =
+    p === '/v1/certificates/issue' ||
+    p === '/v1/certificates/revoke' ||
+    p === '/v1/certificates/bulk/revoke' ||
+    p === '/v1/certificates/bulk/issue';
+  if (s2sProtected) {
     assertS2S(req, SERVICE_KEY);
   }
 });
+
+// ────────────────────────────────────────────────────────────────────────────────
+// IAM guards for read endpoints
+// ────────────────────────────────────────────────────────────────────────────────
+const requireOrgPerms = buildRequireOrgPerms();
+const requireCertsRead = requireOrgPerms(['certificates.read']);
 
 // ---- Issue from CSR ----
 const IssueBody = z.object({
