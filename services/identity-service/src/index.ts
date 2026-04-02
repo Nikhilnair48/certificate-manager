@@ -439,10 +439,16 @@ app.post("/v1/auth/logout", async (req, reply) => {
 });
 
 app.get("/v1/auth/me", async (req, reply) => {
-  const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
-  const token = auth.replace(/^Bearer /i, "");
-  const claims = verifyAccess(token) as any;
-  return reply.send({ user: { id: claims.sub }, organization: claims.org ? { id: claims.org } : null, role: claims.role });
+  try {
+    const claims = verifyAccess(bearer(req)) as any;
+    return reply.send({
+      user: { id: claims.sub },
+      organization: claims.org ? { id: claims.org } : null,
+      role: claims.role
+    });
+  } catch (e: any) {
+    return mapJwtErrors(reply, e);
+  }
 });
 
 app.get("/v1/health", async () => ({ ok: true }));
