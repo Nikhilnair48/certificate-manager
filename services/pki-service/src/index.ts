@@ -50,7 +50,9 @@ app.addHook('onRequest', async (req) => {
 const requireOrgPerms = buildRequireOrgPerms();
 const requireCertsRead = requireOrgPerms(['certificates.read']);
 
-// ---- Issue from CSR ----
+// ────────────────────────────────────────────────────────────────────────────────
+// Issue from CSR (S2S)
+// ────────────────────────────────────────────────────────────────────────────────
 const IssueBody = z.object({
   orgId: z.string().min(1),
   deviceId: z.string().min(1),
@@ -70,7 +72,7 @@ app.post('/v1/certificates/issue', async (req, reply) => {
   }
 });
 
-// ---- Revoke ----
+// Revoke single (S2S)
 const RevokeBody = z.object({
   serial: z.string().min(1),
   reason: z.string().optional(),
@@ -88,6 +90,109 @@ app.post('/v1/certificates/revoke', async (req, reply) => {
   }
 });
 
+// ────────────────────────────────────────────────────────────────────────────────
+// Bulk revoke (S2S)
+// ────────────────────────────────────────────────────────────────────────────────
+const BulkRevokeBody = z.object({
+  serials: z.array(z.string().min(1)).min(1),
+  reason: z.string().optional(),
+});
+
+app.post('/v1/certificates/bulk/revoke', async (req, reply) => {
+  const { serials, reason } = BulkRevokeBody.parse(req.body);
+  const ca = await loadOrCreateCa();
+  const results = [];
+  for (const s of serials) {
+    try {
+      await revokeCert(ca, s, reason || 'unspecified');
+      results.push({ serial: s, status: 'REVOKED' });
+    } catch (e: any) {
+      results.push({ serial: s, status: 'ERROR', message: e?.message || 'revoke failed' });
+    }
+  }
+  return reply.send({ results, ok: true });
+});
+
+// (Optional) Bulk issue (S2S) – useful for automation/orchestration outside registrar
+const BulkIssueBody = z.object({
+  items: z.array(
+    z.object({
+      orgId: z.string().min(1),
+      deviceId: z.string().min(1),
+      csrPem: z.string().min(1),
+    })
+  ).min(1),
+});
+
+app.post('/v1/certificates/bulk/issue', async (req, reply) => {
+  const { items } = BulkIssueBody.parse(req.body);
+  const ca = await loadOrCreateCa();
+  const results: Array<{ orgId: string; deviceId: string; status: string; serial?: string; notAfter?: string; message?: string }> = [];
+
+  for (const it of items) {
+    try {
+      const res = await issueFromCsr(ca, it);
+      results.push({
+        orgId: it.orgId,
+        deviceId: it.deviceId,
+        status: 'ISSUED',
+        serial: res.meta.serial,
+        notAfter: res.meta.notAfter,
+      });
+    } catch (e: any) {
+      const msg = (e?.code === 'VALIDATION_ERROR') ? e.message : (e?.message || 'issue failed');
+      results.push({ orgId: it.orgId, deviceId: it.deviceId, status: 'ERROR', message: msg });
+    }
+  }
+  return reply.send({ results, ok: true });
+});
+
+// ────────────────────────────────────────────────────────────────────────────────
+/** List certificates (user-facing; IAM) */
+const ListQuery = z.object({
+  orgId: z.string().min(1),
+  deviceId: z.string().optional(),
+  includeRevoked: z.coerce.boolean().optional(), // default false
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
+
+app.get(
+  '/v1/certificates',
+  { preHandler: [requireCertsRead] },
+  async (req, reply) => {
+    const q = ListQuery.parse(req.query || {});
+    const rows = await listCertificates({
+      orgId: q.orgId,
+      deviceId: q.deviceId,
+      includeRevoked: q.includeRevoked ?? false,
+      limit: q.limit ?? 100,
+      offset: q.offset ?? 0,
+    });
+    return reply.send({ certificates: rows });
+  }
+);
+
+/** Get certificate by serial (user-facing; IAM).
+ * Require orgId in query so the IAM guard can resolve org → perms.
+ */
+const GetParams = z.object({ serial: z.string().min(1) });
+const GetQuery = z.object({ orgId: z.string().min(1) });
+
+app.get(
+  '/v1/certificates/:serial',
+  { preHandler: [requireCertsRead] },
+  async (req, reply) => {
+    const { serial } = GetParams.parse(req.params || {});
+    const { orgId } = GetQuery.parse(req.query || {});
+    const row = await getBySerial(serial);
+    if (!row) throw errors.notFound('certificate not found');
+    if (row.org_id !== orgId) return reply.code(403).send({ code: 'FORBIDDEN', message: 'org mismatch' });
+    return reply.send({ certificate: row });
+  }
+);
+
+// ────────────────────────────────────────────────────────────────────────────────
 app.listen({ port: PORT, host: '0.0.0.0' })
   .then(() => {
     app.log.info({ port: PORT }, 'PKI service up');
