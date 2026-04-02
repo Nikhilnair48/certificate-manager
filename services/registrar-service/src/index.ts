@@ -63,7 +63,17 @@ app.post("/v1/manual/issue", async (req, reply) => {
       { orgId, deviceId, csrPem },
       { headers: { "x-service-key": SERVICE_KEY } }
     );
-    return reply.send(r.data);
+    const payload = r.data as { certPem: string; chainPem: string; meta: { serial: string; notAfter: string } };
+
+    // Refresh device snapshot
+    await upsertDevice({
+      orgId,
+      deviceId,
+      serial: payload.meta?.serial,
+      notAfter: payload.meta?.notAfter,
+    });
+
+    return reply.send(payload);
   } catch (e: any) {
     const status = e?.response?.status;
     if (status === 400) throw errors.validation(e.response?.data?.message || "issue failed");
@@ -90,11 +100,13 @@ app.post("/v1/manual/revoke", async (req, reply) => {
 app.register(brskiStart);
 app.register(brskiEnroll);
 app.register(devicesGet);
-
 app.register(devicesPost);
+app.register(devicesGetById);
+app.register(devicesPatch);
+app.register(generateCsr);
 
 // Multipart for bulk endpoint
-await app.register(multipart, {
+app.register(multipart, {
   attachFieldsToBody: false,
   limits: { files: 1, fileSize: (Number(process.env.BULK_MAX_BYTES) || 10 * 1024 * 1024) },
 });
