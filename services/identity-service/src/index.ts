@@ -159,7 +159,7 @@ async function persistSession(params: {
 }
 
 async function loadSession(sid: string) {
-  return SessionStore.getBySid(sid); // returns { sid, userId, organizationId, role, refreshToken, expiresAt, revoked }
+  return SessionStore.getBySid(sid);
 }
 
 async function updateSessionRefresh(sid: string, refresh: string) {
@@ -180,7 +180,7 @@ setInterval(() => {
 // Routes
 // ────────────────────────────────────────────────────────────────────────────────
 
-// 1) SUPERADMIN password login (unchanged logic; session persisted)
+// 1) SUPERADMIN password login
 const ReqPwd = z.object({ email: z.string().email(), password: z.string().min(3) });
 app.post("/v1/auth/login/password", async (req, reply) => {
   const { email, password } = ReqPwd.parse(req.body);
@@ -203,7 +203,7 @@ app.post("/v1/auth/login/password", async (req, reply) => {
   return reply.send({ accessToken, refreshToken, user: { id: sa.id }, role: "SUPERADMIN" });
 });
 
-// 2) OTP login (request) – supports phone and/or email; membership decides channels
+// 2) OTP login (request)
 const ReqLogin = z.object({
   organizationId: z.string(),
   phone: z.string().optional(),
@@ -214,13 +214,13 @@ app.post("/v1/auth/login/request", async (req, reply) => {
   const { organizationId, phone, email } = ReqLogin.parse(req.body);
   const userId = await lookupUserIdByContact(organizationId, phone, email);
   const { role, loginFactorsRequired } = await getMembership(organizationId, userId);
-  
-  const { securityPolicy } = await getOrgPolicy(organizationId, userId); // now used
+
+  const { securityPolicy } = await getOrgPolicy(organizationId, userId);
   const allowed = new Set<Channel>(securityPolicy?.allowedFactors ?? ["SMS","EMAIL"]);
   let required: Channel[] =
     Array.isArray(loginFactorsRequired) && loginFactorsRequired.length
-    ? (loginFactorsRequired as Channel[])
-    : (email && phone ? ["EMAIL","SMS"] : email ? ["EMAIL"] : ["SMS"]);
+      ? (loginFactorsRequired as Channel[])
+      : (email && phone ? ["EMAIL","SMS"] : email ? ["EMAIL"] : ["SMS"]);
 
   const loginId = newId("otp");
   const session: LoginSession = {
@@ -257,7 +257,7 @@ app.post("/v1/auth/login/request", async (req, reply) => {
   });
 });
 
-// 3) OTP login (verify) – single or BOTH channels
+// 3) OTP login (verify)
 const ReqVerify = z.object({ loginId: z.string(), otp: z.string().min(4).max(8) });
 app.post("/v1/auth/login/verify", async (req, reply) => {
   const { loginId, otp } = ReqVerify.parse(req.body);
@@ -304,7 +304,6 @@ app.post("/v1/auth/login/verify", async (req, reply) => {
     return reply.send({ status: "MFA_REQUIRED", mfaToken: token, methodsAvailable: ["totp", "backup_code"] });
   }
 
-  // No MFA required → issue tokens and persist session
   const sid = newId("sess");
   const { accessToken, refreshToken } = issueTokens({ sub: s.userId, org: s.orgId, role: s.role, sid });
 
@@ -322,7 +321,7 @@ app.post("/v1/auth/login/verify", async (req, reply) => {
   return reply.send({ accessToken, refreshToken, user: { id: s.userId }, organization: { id: s.orgId }, role: s.role });
 });
 
-// 4) MFA: setup TOTP (first-time) using mfaToken
+// 4) MFA: setup TOTP (first-time)
 const ReqMfaSetup = z.object({ mfaToken: z.string() });
 app.post("/v1/auth/mfa/setup/totp", async (req, reply) => {
   const { mfaToken } = ReqMfaSetup.parse(req.body);
@@ -335,7 +334,7 @@ app.post("/v1/auth/mfa/setup/totp", async (req, reply) => {
   }
   const label = `PKI-IoT:${p.sub}`;
   const otpauthUrl = authenticator.keyuri(label, "PKI-IoT", secret);
-  return reply.send({ otpauthUrl, secret }); // DEV-only: avoid returning raw secret in prod
+  return reply.send({ otpauthUrl, secret }); // DEV-only
 });
 
 // 5) MFA: verify TOTP and issue real tokens
