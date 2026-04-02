@@ -363,15 +363,16 @@ app.post("/v1/auth/mfa/verify/totp", async (req, reply) => {
   return reply.send({ accessToken, refreshToken, user: { id: p.sub }, organization: p.org ? { id: p.org } : null, role: p.role });
 });
 
-// 6) MFA: backup codes (issue requires access token; verify uses mfaToken)
+// 6) MFA: backup codes (issue requires access token)
 function genBackupCodes(n = 10) {
   return Array.from({ length: n }, () => Math.random().toString(36).slice(2, 10).toUpperCase());
 }
 
 app.post("/v1/auth/mfa/backup-codes/issue", async (req, reply) => {
-  const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
-  const token = auth.replace(/^Bearer /i, "");
-  const claims = verifyAccess(token) as any; // { sub, org, role }
+  let claims: any;
+  try { claims = verifyAccess(bearer(req)) as any; }
+  catch (e: any) { return mapJwtErrors(reply, e); }
+
   const codes = genBackupCodes();
   const set = new Set(codes.map(c => hash(c)));
   backupCodes.set(claims.sub, set);
@@ -407,7 +408,11 @@ app.post("/v1/auth/refresh", async (req, reply) => {
   const { refreshToken } = (req.body as any) || {};
   if (!refreshToken) throw errors.validation("refreshToken required");
 
-  const { sid, sub } = verifyRefresh(refreshToken) as any;
+  let payload: any;
+  try { payload = verifyRefresh(refreshToken) as any; }
+  catch (e: any) { return mapJwtErrors(reply, e, { refresh: true }); }
+
+  const { sid, sub } = payload;
   const s = await loadSession(sid);
   if (!s || s.revoked || new Date(s.expiresAt).getTime() <= Date.now() || s.refreshToken !== refreshToken) {
     throw errors.forbidden("invalid session");
@@ -425,9 +430,10 @@ app.post("/v1/auth/refresh", async (req, reply) => {
 });
 
 app.post("/v1/auth/logout", async (req, reply) => {
-  const auth = req.headers.authorization; if (!auth) throw errors.unauthorized();
-  const token = auth.replace(/^Bearer /i, "");
-  const claims = verifyAccess(token) as any;
+  let claims: any;
+  try { claims = verifyAccess(bearer(req)) as any; }
+  catch (e: any) { return mapJwtErrors(reply, e); }
+
   await revokeSession(claims.sid);
   return reply.send({ ok: true });
 });
