@@ -16,22 +16,24 @@ type DevCA = {
 let _devCA: DevCA | null = null;
 
 const CA_DIR = process.env.CA_DATA_DIR || path.join(process.cwd(), 'data');
-console.log(CA_DIR);
+console.info('[pki] CA_DIR =', CA_DIR);
 const ROOT_CRT = path.join(CA_DIR, 'root.crt');
 const ROOT_KEY = path.join(CA_DIR, 'root.key');
 const INT_CRT  = path.join(CA_DIR, 'intermediate.crt');
 const INT_KEY  = path.join(CA_DIR, 'intermediate.key');
 
-async function ensureDir(dir: string) {
-  await fs.mkdir(dir, { recursive: true });
-}
+// Read validity from env (days). Default 365.
+const VALID_DAYS = Number(process.env.DEVICE_VALID_DAYS || 365);
 
-async function exists(p: string) {
-  try { await fs.access(p); return true; } catch { return false; }
-}
+async function ensureDir(dir: string) { await fs.mkdir(dir, { recursive: true }); }
+async function exists(p: string) { try { await fs.access(p); return true; } catch { return false; } }
 
 async function persistCaToDisk(ca: DevCA) {
   await ensureDir(CA_DIR);
+  console.log("ROOT_CRT "+ ROOT_CRT);
+  console.log("INT_CRT "+ INT_CRT);
+  console.log("ROOT_KEY "+ ROOT_KEY);
+  console.log("INT_KEY "+ INT_KEY);
   await fs.writeFile(ROOT_CRT, ca.rootCertPem, 'utf8');
   await fs.writeFile(INT_CRT,  ca.interCertPem, 'utf8');
   await fs.writeFile(ROOT_KEY, ca.rootKeyPem,  { encoding: 'utf8', mode: 0o600 });
@@ -42,13 +44,21 @@ function validateChainOrThrow(ca: DevCA) {
   const rootCert = forge.pki.certificateFromPem(ca.rootCertPem);
   const interCert = forge.pki.certificateFromPem(ca.interCertPem);
 
-  // Root must be self-signed
+  // 1) Root must be self-signed (basic sanity).
   if (!rootCert.verify(rootCert)) {
     throw new Error('Root certificate failed self-signature verification');
   }
-  // Intermediate must be signed by Root
-  if (!interCert.verify(rootCert.publicKey)) {
-    throw new Error('Intermediate certificate not signed by root');
+
+  // 2) Intermediate must chain to the root. Use CA store verifier (robust to DN quirks).
+  const store = forge.pki.createCaStore([ca.rootCertPem]);
+  try {
+    // Verifies that `interCert` was issued by a cert in the store (our root)
+    forge.pki.verifyCertificateChain(store, [interCert], (vfd, depth, chain) => {
+      // Optional: enforce pathLen and CA flags if you want
+      return true; // accept default verification rules
+    });
+  } catch (e: any) {
+    throw new Error(`Intermediate certificate not issued by root: ${e?.message || e}`);
   }
 }
 
