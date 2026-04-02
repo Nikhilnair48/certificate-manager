@@ -5,4 +5,5 @@ export type DeviceDTO = {
   lastEnrolledAt?: string | null;
   lastCertSerial?: string | null;
   lastCertNotAfter?: string | null;
+  metadata?: Record<string, any>;
 };
