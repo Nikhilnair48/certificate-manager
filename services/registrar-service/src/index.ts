@@ -13,14 +13,32 @@ const app = Fastify({ loggerInstance: log });
 import brskiStart from "./routes/brski.start.route.js";
 import brskiEnroll from "./routes/brski.enroll.route.js";
 import devicesGet from "./routes/devices.get.route.js";
-import manualBulk from "./routes/manual.bulk.route.js";
 import devicesPost from "./routes/devices.post.route.js";
+import devicesGetById from "./routes/devices.getById.route.js";
+import devicesPatch from "./routes/devices.patch.route.js";
+import manualBulk from "./routes/manual.bulk.route.js";
+import generateCsr from "./routes/csr.generate.route.js";
+
+import { upsertDevice } from "./repos/deviceRepo.js";
 
 const PORT = Number(process.env.PORT || 4011);
 const SERVICE_KEY = process.env.SERVICE_KEY || "dev-service-key";
 const PKI_URL = process.env.PKI_URL || "http://localhost:4010";
 
 app.get("/v1/health", async () => ({ ok: true }));
+
+// Centralized JWT → 401 mapping (preHandlers like buildRequireOrgPerms may throw)
+app.setErrorHandler((err, req, reply) => {
+  const msg = String(err?.message || "");
+  if (err?.name === "TokenExpiredError" || /jwt expired/i.test(msg)) {
+    return reply.code(401).send({ code: "UNAUTHENTICATED", message: "jwt expired" });
+  }
+  if (err?.name === "JsonWebTokenError") {
+    return reply.code(401).send({ code: "UNAUTHENTICATED", message: "invalid token" });
+  }
+  // All other errors → default
+  reply.send(err);
+});
 
 // Admin/API-only entry to mint a device cert from a CSR (manual fallback).
 const ManualIssueSchema = z.object({
