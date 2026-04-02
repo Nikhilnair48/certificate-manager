@@ -7,6 +7,9 @@ export type DeviceRow = {
   last_enrolled_at: string | null;
   last_cert_serial: string | null;
   last_cert_not_after: string | null;
+  metadata: any;                // jsonb
+  created_at?: string;
+  updated_at?: string;
 };
 
 export async function upsertDevice(args: {
@@ -17,29 +20,32 @@ export async function upsertDevice(args: {
 }) {
   const { orgId, deviceId, serial, notAfter } = args;
   await pool.query(
-    `insert into registrar.devices(org_id, device_id, first_seen_at, last_enrolled_at, last_cert_serial, last_cert_not_after)
+    `insert into registrar.devices
+       (org_id, device_id, first_seen_at, last_enrolled_at, last_cert_serial, last_cert_not_after)
      values ($1,$2, now(), now(), $3, $4)
      on conflict (org_id, device_id) do update set
-       last_enrolled_at = now(),
-       last_cert_serial = excluded.last_cert_serial,
-       last_cert_not_after = excluded.last_cert_not_after`,
+       last_enrolled_at   = now(),
+       last_cert_serial   = excluded.last_cert_serial,
+       last_cert_not_after= excluded.last_cert_not_after`,
     [orgId, deviceId, serial || null, notAfter || null]
   );
 }
 
-/**
- * Create a device record without marking it enrolled.
- * - Sets first_seen_at = now()
- * - Leaves last_enrolled_at & cert fields null
- * - If the device already exists, returns the existing row (idempotent POST)
- */
-export async function createDevice(orgId: string, deviceId: string): Promise<DeviceRow> {
+/** Idempotent create with optional metadata */
+export async function createDevice(
+  orgId: string,
+  deviceId: string,
+  metadata?: Record<string, any>
+): Promise<DeviceRow> {
+  const metaJson = metadata ? JSON.stringify(metadata) : null;
+
   const ins = await pool.query(
-    `insert into registrar.devices (org_id, device_id, first_seen_at, last_enrolled_at, last_cert_serial, last_cert_not_after)
-     values ($1, $2, now(), null, null, null)
+    `insert into registrar.devices
+       (org_id, device_id, first_seen_at, last_enrolled_at, last_cert_serial, last_cert_not_after, metadata)
+     values ($1, $2, now(), null, null, null, coalesce($3::jsonb, '{}'::jsonb))
      on conflict (org_id, device_id) do nothing
      returning *`,
-    [orgId, deviceId]
+    [orgId, deviceId, metaJson]
   );
 
   if (ins.rowCount > 0) return ins.rows[0] as DeviceRow;
