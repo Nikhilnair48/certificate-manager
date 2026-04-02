@@ -1,4 +1,5 @@
 import jwt, { type SignOptions, type Secret } from "jsonwebtoken";
+import axios from "axios";
 
 type Claims = { sub: string; org?: string | null; role: "SUPERADMIN" | "ORG_ADMIN" | "ORG_USER"; sid: string };
 
@@ -20,3 +21,16 @@ export const verifyAccess  = (token: string) =>
 
 export const verifyRefresh = (token: string) =>
   jwt.verify(token, REFRESH_SECRET) as { sid: string; sub: string };
+
+export async function verifyAccessActive(token: string, opts: { identityBase: string, serviceKey: string }) {
+  const claims = verifyAccess(token) as any; // throws if bad/expired
+  const r = await axios.get(`${opts.identityBase}/v1/_s2s/sessions/${claims.sid}/active`, {
+    headers: { "x-service-key": opts.serviceKey }
+  });
+  if (!r.data?.active) {
+    const e: any = new Error("session revoked or expired");
+    e.statusCode = 401; e.code = "UNAUTHENTICATED";
+    throw e;
+  }
+  return claims;
+}
