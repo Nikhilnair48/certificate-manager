@@ -63,8 +63,7 @@ function validateChainOrThrow(ca: DevCA) {
 }
 
 async function loadCaFromDisk(): Promise<DevCA | null> {
-  const allPresent = await Promise.all([ROOT_CRT, ROOT_KEY, INT_CRT, INT_KEY].map(exists))
-    .then(xs => xs.every(Boolean));
+  const allPresent = await Promise.all([ROOT_CRT, ROOT_KEY, INT_CRT, INT_KEY].map(exists)).then(xs => xs.every(Boolean));
   if (!allPresent) return null;
 
   const [rootCertPem, rootKeyPem, interCertPem, interKeyPem] = await Promise.all([
@@ -78,7 +77,6 @@ async function loadCaFromDisk(): Promise<DevCA | null> {
   const interCN = cnFromCert(interCertPem) || 'Paravani Dev Intermediate CA';
 
   const loaded: DevCA = { rootCertPem, rootKeyPem, interCertPem, interKeyPem, rootCN, interCN };
-  // Throws if invalid / mismatched
   validateChainOrThrow(loaded);
   return loaded;
 }
@@ -95,16 +93,11 @@ function cnFromCert(pem: string): string | null {
 
 export async function loadOrCreateCa(): Promise<DevCA> {
   if (_devCA) return _devCA;
-
-  // Try disk first
   const loaded = await loadCaFromDisk();
-  if (loaded) {
-    _devCA = loaded;
-    return loaded;
-  }
-
-  // Generate fresh and persist
+  console.log("loaded " + loaded);
+  if (loaded) { _devCA = loaded; return loaded; }
   const fresh = makeDevCA();
+  console.log("fresh " + JSON.stringify(fresh));
   validateChainOrThrow(fresh);
   await persistCaToDisk(fresh);
   _devCA = fresh;
@@ -154,7 +147,7 @@ export async function issueFromCsr(ca: DevCA, opts: { orgId: string; deviceId: s
 
   const now = new Date();
   cert.validity.notBefore = new Date(now.getTime() - 5 * 60 * 1000);
-  cert.validity.notAfter  = new Date(now.getTime() + 365 * 24 * 3600 * 1000);
+  cert.validity.notAfter  = new Date(now.getTime() + VALID_DAYS * 24 * 3600 * 1000);
 
   const subj = csr.subject?.attributes?.length
     ? csr.subject.attributes
@@ -171,20 +164,9 @@ export async function issueFromCsr(ca: DevCA, opts: { orgId: string; deviceId: s
 
   const baseExt: forge.pki.CertificateExtension[] = [
     { name: 'basicConstraints', cA: false },
-    {
-      name: 'keyUsage',
-      digitalSignature: true,
-      keyEncipherment: true,
-      dataEncipherment: false,
-      keyAgreement: true,
-    },
+    { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, dataEncipherment: false, keyAgreement: true },
     { name: 'extKeyUsage', serverAuth: true, clientAuth: true },
-    {
-      name: 'authorityKeyIdentifier',
-      keyIdentifier: true,
-      authorityCertIssuer: true,
-      serialNumber: interCert.serialNumber,
-    },
+    { name: 'authorityKeyIdentifier', keyIdentifier: true, authorityCertIssuer: true, serialNumber: interCert.serialNumber },
     { name: 'subjectKeyIdentifier' },
   ];
 
@@ -225,11 +207,9 @@ function randSerial(): string {
 }
 
 function makeDevCA(): DevCA {
-  // Generate RSA keypairs with Node crypto (stable in Node 20/22)
   const rootPair = generateKeyPairSync('rsa', { modulusLength: 4096, publicExponent: 0x10001 });
   const interPair = generateKeyPairSync('rsa', { modulusLength: 4096, publicExponent: 0x10001 });
 
-  // Export to PEM (PKCS#1) and convert to forge keys
   const rootPrivPem  = rootPair.privateKey.export({ type: 'pkcs1', format: 'pem' }).toString();
   const rootPubPem   = rootPair.publicKey .export({ type: 'pkcs1', format: 'pem' }).toString();
   const interPrivPem = interPair.privateKey.export({ type: 'pkcs1', format: 'pem' }).toString();
@@ -248,7 +228,7 @@ function makeDevCA(): DevCA {
   const root = forge.pki.createCertificate();
   root.serialNumber = '01';
   root.validity.notBefore = new Date(Date.now() - 3600_000);
-  root.validity.notAfter  = new Date(Date.now() + 10 * 365 * 24 * 3600 * 1000); // 10y
+  root.validity.notAfter  = new Date(Date.now() + 10 * 365 * 24 * 3600 * 1000);
   const rootCN = 'Paravani Dev Root CA';
   root.setSubject([
     { name: 'commonName', value: rootCN },
@@ -267,7 +247,7 @@ function makeDevCA(): DevCA {
   const inter = forge.pki.createCertificate();
   inter.serialNumber = '10';
   inter.validity.notBefore = new Date(Date.now() - 3600_000);
-  inter.validity.notAfter  = new Date(Date.now() + 5 * 365 * 24 * 3600 * 1000); // 5y
+  inter.validity.notAfter  = new Date(Date.now() + 5 * 365 * 24 * 3600 * 1000);
   const interCN = 'Paravani Dev Intermediate CA';
   inter.setSubject([
     { name: 'commonName', value: interCN },
