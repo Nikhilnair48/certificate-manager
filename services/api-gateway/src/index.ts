@@ -185,5 +185,13 @@ app.post("/forgot-password", async (req, reply) => {
 
 app.get("/health", async () => ({ ok: true, gateway: true }));
 
+// ───────────────────────────────────────────────────────────────────────────────
+// Boot
+// ───────────────────────────────────────────────────────────────────────────────
 const port = Number(process.env.PORT || 4004);
-app.listen({ port, host: "0.0.0.0" }).catch(e => { log.error(e); process.exit(1); });
+app
+  .listen({ port, host: "0.0.0.0" })
+  .catch((e) => {
+    log.error(e);
+    process.exit(1);
+  });
