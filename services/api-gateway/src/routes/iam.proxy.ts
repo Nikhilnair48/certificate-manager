@@ -160,6 +160,9 @@ const iamProxyRoutes: FastifyPluginAsync = async (app) => {
   // Assign / unassign
   app.post("/v1/organizations/:orgId/roles/:roleId/assign", async (req, reply) => forward(app, req, reply));
   app.post("/v1/organizations/:orgId/roles/:roleId/unassign", async (req, reply) => forward(app, req, reply));
+
+  // Internal S2S
+  app.get("/v1/_s2s/organizations/:orgId/effective-permissions/:userId", async (req, reply) => forward(app, req, reply));
 };
 
 export default iamProxyRoutes;
