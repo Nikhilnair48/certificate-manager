@@ -148,6 +148,10 @@ const identityProxyRoutes: FastifyPluginAsync = async (app) => {
 
   // --- Identity surface (unprefixed paths) ---
   app.get("/v1/auth/me", async (req, reply) => forward(app, req, reply));
+
+  app.post("/v1/auth/login/request", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/auth/login/verify", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/auth/login/password", async (req, reply) => forward(app, req, reply));
 };
 
 export default identityProxyRoutes;
