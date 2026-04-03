@@ -1,6 +1,6 @@
 {
 	"info": {
-		"_postman_id": "6c00b65e-aabf-49a3-8dd0-64ab01f3f7bf",
+		"_postman_id": "0fb90d5c-409c-4204-9da0-f8e9955a4af9",
 		"name": "IoT Cert Manager (Local)",
 		"description": "End-to-end requests for the local microservices: identity, organization, user, notification, and (optionally) the API gateway.\n\nNotes:\n- Collection-level auth uses Bearer {{accessToken}}. Public routes disable auth.\n- Internal S2S routes require header x-service-key: {{service_key}} (set at folder level).\n- OTP master code is {{otp_master}} for DEV.\n- Start by creating an organization, then add a membership for your admin, then do OTP login.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
@@ -10,6 +10,204 @@
 		{
 			"name": "Identity Service (http://localhost:4000)",
 			"item": [
+				{
+					"name": "Email",
+					"item": [
+						{
+							"name": "Auth: Login (OTP) – Request",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const data = pm.response.json();",
+											"pm.environment.set('loginId', data.loginId || '');"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"organizationId\": \"{{org_id}}\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"{{phone}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{identity_base}}/v1/auth/login/request",
+									"host": [
+										"{{identity_base}}"
+									],
+									"path": [
+										"v1",
+										"auth",
+										"login",
+										"request"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Auth: Login (OTP) – Verify",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"pm.environment.set('accessToken', d.accessToken || '');",
+											"pm.environment.set('refreshToken', d.refreshToken || '');",
+											"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"loginId\": \"otp_ybJZTzhX85\",\n  \"otp\": \"581007\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{identity_base}}/v1/auth/login/verify",
+									"host": [
+										"{{identity_base}}"
+									],
+									"path": [
+										"v1",
+										"auth",
+										"login",
+										"verify"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "SMS",
+					"item": [
+						{
+							"name": "Auth: Login (OTP) – Request",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const data = pm.response.json();",
+											"pm.environment.set('loginId', data.loginId || '');"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"{{org_id}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{identity_base}}/v1/auth/login/request",
+									"host": [
+										"{{identity_base}}"
+									],
+									"path": [
+										"v1",
+										"auth",
+										"login",
+										"request"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Auth: Login (OTP) – Verify",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"pm.environment.set('accessToken', d.accessToken || '');",
+											"pm.environment.set('refreshToken', d.refreshToken || '');",
+											"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{identity_base}}/v1/auth/login/verify",
+									"host": [
+										"{{identity_base}}"
+									],
+									"path": [
+										"v1",
+										"auth",
+										"login",
+										"verify"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
 				{
 					"name": "Health",
 					"event": [
@@ -38,100 +236,6 @@
 							"path": [
 								"v1",
 								"health"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Auth: Login (OTP) – Request",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);",
-									"const data = pm.response.json();",
-									"pm.environment.set('loginId', data.loginId || '');"
-								],
-								"type": "text/javascript",
-								"packages": {}
-							}
-						}
-					],
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"organizationId\": \"org_mfb5koh596lbrg6r\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{identity_base}}/v1/auth/login/request",
-							"host": [
-								"{{identity_base}}"
-							],
-							"path": [
-								"v1",
-								"auth",
-								"login",
-								"request"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Auth: Login (OTP) – Verify",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test('200 OK', ()=>pm.response.code===200);",
-									"const d = pm.response.json();",
-									"pm.environment.set('accessToken', d.accessToken || '');",
-									"pm.environment.set('refreshToken', d.refreshToken || '');",
-									"if (d.organization && d.organization.id) pm.environment.set('orgId', d.organization.id);"
-								],
-								"type": "text/javascript",
-								"packages": {}
-							}
-						}
-					],
-					"request": {
-						"auth": {
-							"type": "noauth"
-						},
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp_master}}\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{identity_base}}/v1/auth/login/verify",
-							"host": [
-								"{{identity_base}}"
-							],
-							"path": [
-								"v1",
-								"auth",
-								"login",
-								"verify"
 							]
 						}
 					},
@@ -212,7 +316,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"mfaToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjNjg3ZjVmYy0wZjFlLTQ1MzYtYTY3MS1iZjZmYzcwZDcyOTMiLCJvcmciOiJvcmdfbWYzandmdW14aGV6amFteiIsInJvbGUiOiJPUkdfQURNSU4iLCJzaWQiOiJzZXNzX3dpYUZtb3VyRE0iLCJmaXJzdEZhY3RvciI6InNtcyIsInN0YXRlIjoibWZhX3BlbmRpbmciLCJpYXQiOjE3NTY4ODkzNzcsImV4cCI6MTc1Njg4OTk3NywiYXVkIjoibWZhIiwianRpIjoibWZhXzE3NTY4ODkzNzc4MzAifQ.OJGFlzAvplI44lh9B7qKSzWeoietrV-YE4l4ne4wVxk\",\n  \"code\": \"313366\"\n}",
+							"raw": "{\n  \"mfaToken\": \"{{mfa_token}}\",\n  \"code\": \"313366\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -258,7 +362,7 @@
 							"bearer": [
 								{
 									"key": "token",
-									"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzYjcxOTE1ZS01Yzc2LTRmYzMtOWI5Yi0zNWJhZWMyNjdmMjIiLCJvcmciOiJvcmdfbWZiNWtvaDU5Nmxicmc2ciIsInJvbGUiOiJPUkdfQURNSU4iLCJzaWQiOiJzZXNzX2d4S05nWWlmQUEiLCJpYXQiOjE3NTczNDg5NTksImV4cCI6MTc1NzM0OTg1OX0.7oZTGJwPlJ_uspiR5E4m-bshfz-Gsv7EkzVVycH66FA",
+									"value": "{{accessToken}}",
 									"type": "string"
 								},
 								{
@@ -272,7 +376,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaWQiOiJzZXNzX2d4S05nWWlmQUEiLCJzdWIiOiIzYjcxOTE1ZS01Yzc2LTRmYzMtOWI5Yi0zNWJhZWMyNjdmMjIiLCJpYXQiOjE3NTczNDg5NTksImV4cCI6MTc1OTk0MDk1OX0.PfXCHXBxovfzUIVhCFqpYHfmjNqlOnIhpgTmxE8VAxk\"\n}",
+							"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -330,10 +434,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -1362,42 +1467,71 @@
 			"name": "Registrar Service (http://localhost:4011)",
 			"item": [
 				{
-              "name": "Devices: Create",
-              "request": {
-                "method": "POST",
-                "header": [
-                  { "key": "Content-Type", "value": "application/json", "type": "text" },
-                  { "key": "accept", "value": "application/json", "type": "text" }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev_demo_001\",\n  \"metadata\": {\n    \"friendlyName\": \"Demo device 1\"\n  }\n}",
-                  "options": { "raw": { "language": "json" } }
-                },
-                "url": {
-                  "raw": "{{registrar_base}}/v1/devices",
-                  "host": ["{{registrar_base}}"],
-                  "path": ["v1", "devices"]
-                }
-              }
-            },
-            {
-              "name": "Devices: List by Org",
-              "request": {
-                "method": "GET",
-                "header": [
-                  { "key": "accept", "value": "application/json", "type": "text" }
-                ],
-                "url": {
-                  "raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
-                  "host": ["{{registrar_base}}"],
-                  "path": ["v1", "devices"],
-                  "query": [
-                    { "key": "orgId", "value": "{{org_id}}" }
-                  ]
-                }
-              }
-            },
+					"name": "Devices: Create",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev_demo_001\",\n  \"metadata\": {\n    \"friendlyName\": \"Demo device 1\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							]
+						}
+					}
+				},
+				{
+					"name": "Devices: List by Org",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{org_id}}"
+								}
+							]
+						}
+					}
+				},
 				{
 					"name": "BRSKI (public)",
 					"item": [
