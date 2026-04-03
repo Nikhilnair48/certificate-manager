@@ -149,6 +149,17 @@ const iamProxyRoutes: FastifyPluginAsync = async (app) => {
   // Permissions & role templates
   app.get("/v1/permissions", async (req, reply) => forward(app, req, reply));
   app.get("/v1/roles/templates", async (req, reply) => forward(app, req, reply));
+
+  // Org roles CRUD
+  app.get("/v1/organizations/:orgId/roles", async (req, reply) => forward(app, req, reply));
+  app.get("/v1/organizations/:orgId/roles/:roleId", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/organizations/:orgId/roles", async (req, reply) => forward(app, req, reply));
+  app.patch("/v1/organizations/:orgId/roles/:roleId", async (req, reply) => forward(app, req, reply));
+  app.delete("/v1/organizations/:orgId/roles/:roleId", async (req, reply) => forward(app, req, reply));
+
+  // Assign / unassign
+  app.post("/v1/organizations/:orgId/roles/:roleId/assign", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/organizations/:orgId/roles/:roleId/unassign", async (req, reply) => forward(app, req, reply));
 };
 
 export default iamProxyRoutes;
