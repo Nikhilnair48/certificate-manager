@@ -1010,7 +1010,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"test2@gmail.com\",\n  \"phone\": \"+911231234123\",\n  \"orgId\": \"{{org_id}}\",\n  \"name\": \"Test\"\n}",
+							"raw": "{\n  \"email\": \"test5@gmail.com\",\n  \"phone\": \"+919497264248\",\n  \"name\": \"Test\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1079,7 +1079,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{user_base}}/v1/users?email=test@gmail.com",
+							"raw": "{{user_base}}/v1/users?email={{email}}",
 							"host": [
 								"{{user_base}}"
 							],
@@ -1095,7 +1095,7 @@
 								},
 								{
 									"key": "email",
-									"value": "test@gmail.com"
+									"value": "{{email}}"
 								}
 							]
 						}
@@ -1118,10 +1118,16 @@
 					],
 					"request": {
 						"method": "POST",
-						"header": [],
+						"header": [
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							}
+						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n//   \"email\": \"{{admin_email}}\",\n  \"phone\": \"{{admin_phone}}\"\n}",
+							"raw": "{\n  \"email\": \"{{email}}\"\n//   \"phone\": \"{{admin_phone}}\"\n//   \"organizationId\": \"{{org_id}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
