@@ -2117,10 +2117,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -2149,10 +2150,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
