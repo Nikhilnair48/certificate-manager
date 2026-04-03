@@ -152,6 +152,8 @@ const identityProxyRoutes: FastifyPluginAsync = async (app) => {
   app.post("/v1/auth/login/request", async (req, reply) => forward(app, req, reply));
   app.post("/v1/auth/login/verify", async (req, reply) => forward(app, req, reply));
   app.post("/v1/auth/login/password", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/auth/logout", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/auth/refresh", async (req, reply) => forward(app, req, reply));
 };
 
 export default identityProxyRoutes;
