@@ -1287,10 +1287,11 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
 											"pm.test('202 Accepted', ()=>pm.response.code===202);"
-										]
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
@@ -1302,7 +1303,12 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"to\": \"{{admin_email}}\",\n  \"templateId\": \"tmpl_invite_admin\",\n  \"params\": {\n    \"org\": \"{{org_name}}\"\n  }\n}"
+									"raw": "{\n  \"to\": \"{{admin_email}}\",\n  \"templateId\": \"tmpl_otp_email\",\n  \"params\": { \"org\": \"{{org_name}}\", \"link\": \"https://app.local/login\" }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
 								},
 								"url": {
 									"raw": "{{notify_base}}/v1/notifications/email",
