@@ -159,6 +159,8 @@ const identityProxyRoutes: FastifyPluginAsync = async (app) => {
   app.post("/v1/auth/mfa/verify/totp", async (req, reply) => forward(app, req, reply));
   app.post("/v1/auth/mfa/verify/backup-code", async (req, reply) => forward(app, req, reply));
   app.post("/v1/auth/mfa/backup-codes/issue", async (req, reply) => forward(app, req, reply));
+
+  app.get("/v1/_s2s/sessions/:sid/active", async (req, reply) => forward(app, req, reply));
 };
 
 export default identityProxyRoutes;
