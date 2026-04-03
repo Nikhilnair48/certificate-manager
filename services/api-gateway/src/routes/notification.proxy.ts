@@ -145,6 +145,8 @@ const notificationProxyRoutes: FastifyPluginAsync = async (app) => {
 
   // --- Notifications surface (unprefixed paths) ---
   app.get("/v1/templates", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/notifications/email", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/notifications/sms", async (req, reply) => forward(app, req, reply));
 };
 
 export default notificationProxyRoutes;
