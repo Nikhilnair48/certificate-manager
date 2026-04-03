@@ -11,7 +11,7 @@ export const UserStore = {
     return repo.getUser(id);
   },
 
-  async list(filters: { phone?: string, email?: string, status?: string; orgId?: string } = {}): Promise<User[]> {
+  async list(filters: { phone?: string, email?: string, status?: string; } = {}): Promise<User[]> {
     return repo.listUsers(filters);
   },
 

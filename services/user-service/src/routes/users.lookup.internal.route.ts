@@ -14,9 +14,8 @@ export default async function route(app: FastifyInstance) {
     // enforce S2S
     assertS2S(req, process.env.SERVICE_KEY || 'dev-service-key');
 
-    const { organizationId, phone, email } = Body.parse(req.body ?? {});
+    const { phone, email } = Body.parse(req.body ?? {});
     const list = await UserStore.list({
-      orgId: organizationId,
       phone: phone ?? undefined,
       email: email ?? undefined
     });
