@@ -269,48 +269,107 @@ app.post("/v1/auth/login/request", async (req, reply) => {
 });
 
 // 3) OTP login (verify)
-const ReqVerify = z.object({ loginId: z.string(), otp: z.string().min(4).max(8) });
+// Optional channel to disambiguate which factor user is submitting.
+// If omitted, we try to match against all pending factors before penalizing.
+const ReqVerify = z.object({
+  loginId: z.string(),
+  otp: z.string().min(4).max(8),
+  channel: z.enum(["sms", "email"]).optional(),
+});
+
+function allPendingExpired(s: LoginSession): boolean {
+  const pending = s.required.filter(ch => !s.verified.has(ch));
+  const expired = pending.every(ch => {
+    const slot = ch === "SMS" ? s.sms : s.email;
+    return !slot || otpExpired(slot.expires);
+  });
+  return expired;
+}
+
 app.post("/v1/auth/login/verify", async (req, reply) => {
-  const { loginId, otp } = ReqVerify.parse(req.body);
+  const { loginId, otp, channel } = ReqVerify.parse(req.body);
   const s = loginStore.get(loginId);
   if (!s) throw errors.expired("login expired");
+  if (s.locked) throw errors.locked();
 
   const pending = s.required.filter(ch => !s.verified.has(ch));
+  if (!pending.length) {
+    // Defensive: already verified
+    return reply.send({ loginId, status: "PENDING", remaining: [] });
+  }
 
-  const tryCheck = (ch: Channel) => {
+  // Helper: verify a single channel, returning true if matched
+  const checkChannel = (ch: Channel): boolean => {
     const slot = ch === "SMS" ? s.sms : s.email;
     if (!slot) return false;
     if (slot.locked) throw errors.locked();
-    if (otpExpired(slot.expires)) { loginStore.delete(loginId); throw errors.expired("otp expired"); }
+    if (otpExpired(slot.expires)) return false;
     const ok = OTP_MASTER && otp === OTP_MASTER ? true : slot.codeHash === hash(otp);
-    if (!ok) {
+    if (ok) {
+      s.verified.add(ch);
+      return true;
+    }
+    return false;
+  };
+
+  // If a specific channel is provided, validate only that channel
+  if (channel) {
+    const ch = channel.toUpperCase() as Channel;
+    if (!pending.includes(ch)) {
+      // Either not required or already verified
+      return reply.send({ loginId, status: "PENDING", remaining: pending.map(p => p.toLowerCase()) });
+    }
+    const slot = ch === "SMS" ? s.sms : s.email;
+    if (!slot) throw errors.validation("channel not available");
+    if (otpExpired(slot.expires)) {
+      if (allPendingExpired(s)) { loginStore.delete(loginId); throw errors.expired("otp expired"); }
+      throw errors.expired("otp expired");
+    }
+    const matched = checkChannel(ch);
+    if (!matched) {
       slot.attempts += 1;
       if (slot.attempts >= 5) slot.locked = true;
       throw errors.forbidden("invalid code");
     }
-    s.verified.add(ch);
-    return true;
-  };
+  } else {
+    // No channel specified -> try to match against ALL pending channels first
+    // only penalize if it matches none of them.
+    let matched = false;
 
-  if (pending.includes("SMS")) {
-    try { if (tryCheck("SMS")) { /* noop */ } } catch (e: any) {
-      if (e?.code !== "FORBIDDEN") throw e;
+    // Avoid penalizing the wrong channel: try both before incrementing
+    for (const ch of pending) {
+      const slot = ch === "SMS" ? s.sms : s.email;
+      if (slot && !otpExpired(slot.expires)) {
+        if (checkChannel(ch)) { matched = true; break; }
+      }
+    }
+
+    if (!matched) {
+      // Before penalizing, check expiration across all pending channels
+      if (allPendingExpired(s)) { loginStore.delete(loginId); throw errors.expired("otp expired"); }
+      // Session-wide penalization (ambiguous input)
+      s.attempts += 1;
+      if (s.attempts >= 5) s.locked = true;
+      throw errors.forbidden("invalid code");
     }
   }
-  if (pending.includes("EMAIL") && !s.verified.has("EMAIL")) {
-    try { tryCheck("EMAIL"); } catch (e: any) {
-      if (!s.verified.size) throw e;
-    }
-  }
 
+  // If we reach here, something matched (or channel flow succeeded)
   const remaining = s.required.filter(ch => !s.verified.has(ch));
   if (remaining.length > 0) {
     return reply.send({ loginId, status: "PENDING", remaining: remaining.map(r => r.toLowerCase()) });
   }
 
+  // All required factors verified → issue tokens (or MFA if required)
   const { securityPolicy } = await getOrgPolicy(s.orgId, s.userId);
   if (policyRequiresMfa(s.role, securityPolicy)) {
-    const token = mintMfaToken({ sub: s.userId, org: s.orgId, role: s.role, sid: newId("sess"), firstFactor: "sms" });
+    const token = mintMfaToken({
+      sub: s.userId,
+      org: s.orgId,
+      role: s.role,
+      sid: newId("sess"),
+      firstFactor: "otp"
+    });
     loginStore.delete(loginId);
     return reply.send({ status: "MFA_REQUIRED", mfaToken: token, methodsAvailable: ["totp", "backup_code"] });
   }
