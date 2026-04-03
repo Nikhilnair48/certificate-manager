@@ -632,7 +632,8 @@
 							{
 								"key": "x-user-id",
 								"value": "{{user_id}}",
-								"type": "text"
+								"type": "text",
+								"disabled": true
 							},
 							{
 								"key": "x-org-id",
@@ -823,7 +824,7 @@
 						"header": [
 							{
 								"key": "x-user-id",
-								"value": "{{user_id}}",
+								"value": "{{userId}}",
 								"type": "text"
 							}
 						],
@@ -872,7 +873,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
+							"raw": "{\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\",\n    \"EMAIL\"\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -880,14 +881,14 @@
 							}
 						},
 						"url": {
-							"raw": "{{org_base}}/v1/organizations/{{orgId}}/memberships/{{membershipId}}",
+							"raw": "{{org_base}}/v1/organizations/{{org_id}}/memberships/{{membershipId}}",
 							"host": [
 								"{{org_base}}"
 							],
 							"path": [
 								"v1",
 								"organizations",
-								"{{orgId}}",
+								"{{org_id}}",
 								"memberships",
 								"{{membershipId}}"
 							]
