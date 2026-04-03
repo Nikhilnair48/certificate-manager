@@ -142,6 +142,9 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const notificationProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway; forwarded to /v1/health downstream) ---
   app.get("/notify/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- Notifications surface (unprefixed paths) ---
+  app.get("/v1/templates", async (req, reply) => forward(app, req, reply));
 };
 
 export default notificationProxyRoutes;
