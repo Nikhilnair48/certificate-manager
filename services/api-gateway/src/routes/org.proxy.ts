@@ -133,6 +133,12 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const orgProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway) ---
   app.get("/org/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- Organizations (unprefixed paths) ---
+  app.get("/v1/organizations", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/organizations", async (req, reply) => forward(app, req, reply));
+  app.get("/v1/organizations/:id", async (req, reply) => forward(app, req, reply));
+  app.patch("/v1/organizations/:id", async (req, reply) => forward(app, req, reply));
 };
 
 export default orgProxyRoutes;
