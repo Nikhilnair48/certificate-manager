@@ -1383,12 +1383,11 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{gateway_base}}/v1/health",
+							"raw": "{{gateway_base}}/health",
 							"host": [
 								"{{gateway_base}}"
 							],
 							"path": [
-								"v1",
 								"health"
 							]
 						}
