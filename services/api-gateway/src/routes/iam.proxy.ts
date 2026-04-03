@@ -144,6 +144,11 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const iamProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway; forwarded to /v1/health downstream) ---
   app.get("/iam/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- IAM surface (unprefixed paths) ---
+  // Permissions & role templates
+  app.get("/v1/permissions", async (req, reply) => forward(app, req, reply));
+  app.get("/v1/roles/templates", async (req, reply) => forward(app, req, reply));
 };
 
 export default iamProxyRoutes;
