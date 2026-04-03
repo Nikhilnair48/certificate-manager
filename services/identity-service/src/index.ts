@@ -521,6 +521,16 @@ app.get("/v1/auth/me", async (req, reply) => {
   }
 });
 
+// S2S session-introspection (used by API gateway or other services)
+app.get("/v1/_s2s/sessions/:sid/active", async (req, reply) => {
+  const provided = req.headers["x-service-key"];
+  if (!SERVICE_KEY || provided !== SERVICE_KEY) return reply.code(401).send({ code:"UNAUTHORIZED" });
+  const { sid } = req.params as { sid: string };
+  const s = await loadSession(sid);
+  const active = !!(s && !s.revoked && new Date(s.expiresAt).getTime() > Date.now());
+  return reply.send({ active });
+});
+
 app.get("/v1/health", async () => ({ ok: true }));
 
 // ────────────────────────────────────────────────────────────────────────────────
