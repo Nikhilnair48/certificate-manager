@@ -145,6 +145,9 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const identityProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway) ---
   app.get("/identity/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- Identity surface (unprefixed paths) ---
+  app.get("/v1/auth/me", async (req, reply) => forward(app, req, reply));
 };
 
 export default identityProxyRoutes;
