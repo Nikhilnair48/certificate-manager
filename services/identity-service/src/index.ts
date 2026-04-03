@@ -57,16 +57,20 @@ function mapJwtErrors(reply: any, e: any, opts?: { refresh?: boolean }) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────────
-// DEV in-memory stores (OTP/MFA state only — sessions are persisted)
+/** DEV in-memory stores (OTP/MFA state only — sessions are persisted) */
 // ────────────────────────────────────────────────────────────────────────────────
+type OtpSlot = { codeHash: string; expires: number; attempts: number; locked: boolean };
 type LoginSession = {
   orgId: string;
   userId: string;
   role: Role;
   required: Channel[];
   verified: Set<Channel>;
-  sms?:   { codeHash: string; expires: number; attempts: number; locked: boolean };
-  email?: { codeHash: string; expires: number; attempts: number; locked: boolean };
+  sms?: OtpSlot;
+  email?: OtpSlot;
+  // session-level guard for ambiguous verify (when channel not specified)
+  attempts: number;
+  locked: boolean;
 };
 const loginStore = new Map<string, LoginSession>();
 const totpSecrets = new Map<string, string>();       // userId -> secret
@@ -217,18 +221,25 @@ app.post("/v1/auth/login/request", async (req, reply) => {
 
   const { securityPolicy } = await getOrgPolicy(organizationId, userId);
   const allowed = new Set<Channel>(securityPolicy?.allowedFactors ?? ["SMS","EMAIL"]);
+
   let required: Channel[] =
     Array.isArray(loginFactorsRequired) && loginFactorsRequired.length
       ? (loginFactorsRequired as Channel[])
       : (email && phone ? ["EMAIL","SMS"] : email ? ["EMAIL"] : ["SMS"]);
+
+  // Filter by allowed factors
+  required = required.filter(ch => allowed.has(ch));
+  if (!required.length) throw errors.validation("no allowed login factors for this user/organization");
 
   const loginId = newId("otp");
   const session: LoginSession = {
     orgId: organizationId,
     userId,
     role,
-    required: required.filter(ch => allowed.has(ch)),
-    verified: new Set()
+    required,
+    verified: new Set(),
+    attempts: 0,
+    locked: false,
   };
 
   const expires = now() + OTP_TTL_MS;
