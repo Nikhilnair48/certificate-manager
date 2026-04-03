@@ -1479,72 +1479,6 @@
 			"name": "Registrar Service (http://localhost:4011)",
 			"item": [
 				{
-					"name": "Devices: Create",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev_demo_001\",\n  \"metadata\": {\n    \"friendlyName\": \"Demo device 1\"\n  }\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{registrar_base}}/v1/devices",
-							"host": [
-								"{{registrar_base}}"
-							],
-							"path": [
-								"v1",
-								"devices"
-							]
-						}
-					}
-				},
-				{
-					"name": "Devices: List by Org",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
-							"host": [
-								"{{registrar_base}}"
-							],
-							"path": [
-								"v1",
-								"devices"
-							],
-							"query": [
-								{
-									"key": "orgId",
-									"value": "{{org_id}}"
-								}
-							]
-						}
-					}
-				},
-				{
 					"name": "BRSKI (public)",
 					"item": [
 						{
@@ -1653,12 +1587,13 @@
 								{
 									"listen": "test",
 									"script": {
-										"type": "text/javascript",
 										"exec": [
 											"pm.test('200 OK', ()=>pm.response.code===200);",
 											"const d = pm.response.json();",
 											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);"
-										]
+										],
+										"type": "text/javascript",
+										"packages": {}
 									}
 								}
 							],
@@ -1753,7 +1688,7 @@
 											"key": "csv",
 											"contentType": "text/csv",
 											"type": "file",
-											"src": "/path/to/batch.csv"
+											"src": "/Users/nammazhwar/Documents/Career/Consulting/Paravani-Solutions/project/backend/scripts/csr-test-sep-10/bulk-cert.csv"
 										}
 									]
 								},
@@ -1770,7 +1705,61 @@
 									]
 								}
 							},
-							"response": []
+							"response": [
+								{
+									"name": "Bulk Issue (CSV → ZIP)",
+									"originalRequest": {
+										"method": "POST",
+										"header": [],
+										"body": {
+											"mode": "formdata",
+											"formdata": [
+												{
+													"key": "csv",
+													"contentType": "text/csv",
+													"type": "file",
+													"src": "/Users/nammazhwar/Documents/Career/Consulting/Paravani-Solutions/project/backend/scripts/csr-test-sep-10/bulk-cert.csv"
+												}
+											]
+										},
+										"url": {
+											"raw": "{{registrar_base}}/v1/manual/bulk/issue",
+											"host": [
+												"{{registrar_base}}"
+											],
+											"path": [
+												"v1",
+												"manual",
+												"bulk",
+												"issue"
+											]
+										}
+									},
+									"status": "OK",
+									"code": 200,
+									"_postman_previewlanguage": null,
+									"header": [
+										{
+											"key": "Date",
+											"value": "Thu, 11 Sep 2025 12:50:45 GMT"
+										},
+										{
+											"key": "Connection",
+											"value": "keep-alive"
+										},
+										{
+											"key": "Keep-Alive",
+											"value": "timeout=72"
+										},
+										{
+											"key": "Transfer-Encoding",
+											"value": "chunked"
+										}
+									],
+									"cookie": [],
+									"body": "PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000��+[�z\u0003eS\u0005\u0000\u0000*\u0007\u0000\u0000\u0013\u0000\u0000\u0000dev-1002/device.crtm�K��J\u0010F�$��;';�\u0010��\u0019tC7�\u00026�\u0019��\u0015P��_��ɹ9�;��V�*Y��������0�4��&65����el��p�40q%�&\u0004��7u�ۀ7��h�̋�\u0013\u00045\u001a\u0000[�g�\u0007\r,�\u0010\u0002��aX�Lv��9�\u0007\u0013y]^C�r���&t��U�\u0011��G3���7��\u001a��\u001fƆ�et�\u0014l��m\u001f}\u001c=����u�\u0014��|��2A��\u0000��Og\u001f��k�'e\u0019����\u0010S\u0007ց��dC`\u0000!@�R���)\u0011�3�-��\u0010��O�^\u0007\u00159�V����2��|\u001b�\u001fJ�t\u001f\u001aa�\u001a��bl�W\u001fy6P�\u0000�f`��9N�˭��\u0006��lG�����R\u001ej\u0004EX��T���&O��8z\u0005\u0012Q�҈Ngq��M\u0013�\rp��?\u001c�\u0000�0\u0000�\u0006�\n�+�r�\u0001�@�]4w��E\u0013��1���OHi//�䧇S�c�f\u001fUc\u0019t$��i�(\u0006JU\u001c�U�\u0014o~g{!��g�T8�m���\u0014��t�l��\u001d.{k֮5��e.�P+d�\u001d=�w6��@\u001b�\u000e|=�g =�\u0014=��9�+�\u0006��̹�}p�;\u0011�\f�=\",cO�a�\r\u0001�\u0002�\t\u0000�\u000b[�\u000b�e\u0018G�S�a�J7�P+��]]�\u0001�vWs[�������,#v*.I,@��Vi<�ɥJ6�n|\u0004oQu�3VՖ��7_#@\u001c1�y��T\u0010��E�9��+��5��y�F��<���5z��i�$�>Οh\u0010\u0007c�\u0014�[\u001b\u0002`�6��ill�\u001a,\u0003� G�h6\u0000T�6��\u0010\u0010\u001d�noC�ۅ�\"$�!14�i\u0000\u0012`Hm\b��\u0001K�Y\u0006�L\u0007\r��mݝl\u0014-0)�_��ٯ�G�q�\u0018��꺹ɝ9[v��A��mPgk��\u001e\u0010���/�J�\bE\u0013uSn��K\u0014�i���\u0004u�Ze�8�2���\u0006<@w�g\n\u0017�3®��uS��pQ�ٮ\u001d�2^nA�����g�?�\u000f֦\u0006\b�4Ŀ[���.�\u0018sU\u0015|�!�z�)���jJ�)I�\u001a�3>�X��v�{\t>ǵ�nV]��*�?�N�艽��^��%\u0001�(��wߒ�M�y\u0016J\u001d�;ރ5���s*��\u0014�`]x��\u001a\u001f\u000fڣ�,L��u�+�s�X�V����x���$^(�*:_���2�u��us����j\b���9��4��Ɋ7��ϵ�)��\u0017I\u0012��������a�6:�2�$�7w]�k)\n�#�:\u00056;_8�\u0014��~\u0012\u001e��\u0012�v\r�M|S\u0017��7�1\u0011���]�e�\u001d\u001e\\��w.\u0011��w�\r�@M#6\u0007�p8�\u0000�\u0006\u001eE�r_͚�N�\u0007\u001dq}'-˳�܄eD�����t�gm\u0012I;���~Q�/ƭd�\u0018\u000bfD����|e*y���0�Wz������+�\u001c��'��䣶���O�k%\u0001\u001fU�$\u0017�����p遳eA��\u0005\u0017M8.w�v\u0000�\u0017�P\u001e,s矊��iޖs�\u0007���7����*��M\u0000=u�&�\u001ebx�����E��긤u���,3{������Z�;�\u000e(-�{�ĦB���\u0017\u000f��5r\u001bg⵬]�+;^\u001b�{,\u001ceg�%����*\u0007o?��.�X\u0010H�Q��\u0013�|k���\u0015\u001b;Sl���\u0017-:\"�g���hM�b��Ç\u001c���PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000��+[5$��t\n\u0000\u0000\u001d\u000f\u0000\u0000\u0012\u0000\u0000\u0000dev-1002/chain.pemŖ���\u0019E�\u0002�\u000e�\u000b\u0007��C��V/�䙺�b5�>}�\u001b�!�\u0019f�ɏ� ����ׯ_�xI�̿\b��k�&\u0000_�\t���ir-\n\u0002 �\n�\u001a\u000f*��D`�U;��[��\u0018\u000f�E\u0006\"8\r\u0017ە=\u0016��#J���ѽ�������W\u0014WA�r�\u0017\u001d_r\r�)\u0000\u000f$�6�@��8z�i��j��F\u0013�/\u001d�/\u001d0d6`\u000f�\u000b����k��\u0001��\u0005�����w�?7z!���+�_�;Ƒ�i��\u001b���L=���ǔ/\b���\u0013�\u001f�K���\u0004���\u0010�\u0000��4\u001b��E5\bU���$}ǈx�\u0006�@ ���\u001f��0�#}�(��f1ڷ.�\u001f�\u0000C2��|�\u0019�\u0016\u0004�[N%��̣�oZ>\u0000s\u0018���#ì\u0012;B&�f\u0019˟s��\u0012�B>0\u0014lv�f��\u001avο�}7*�ͱn��l�2\u0016���q�[�z�]�N3\u0015�\u000e\u0018��RUh`����i�:�\"3\u001d�pE�\\�;�\u0011���Jؑ�����s&ߨ�\bx]��\u0007�+��?\u0017\u0018\"�\u000f.Pj\"?\u001eDq)xV\u0011��깑v,B\u001e��\u0016����\bM�5ZᲴ�\u0001��sy\u0013\u001e#�Ð��\u0004\u0011�_��\u001a�Ɇ�.�\u001bӴ\u00182~�z�2\u001d\u0019��&�\u0014\u001fܘ\u001a��t�FL��\u0006\u001f?$aH\\*�\u001b�2ʨ��|�\u001d��Dz���(�\"\u0007�t�c)cdF\u001e\u0012�\u0006\u000f�\bG�~��a;y\u001e�\u0010��d���\u0010\u000b\r5�3�\u0018��\u0004�*\u001eY�y������\u001c\t��˩B�\u000fi��mU���(\u001c\f!���a>��P\u0017m�\n��i�ÖF\u0005�BM\n�Ůw��F>�b��� Lm�Z�\u0012\u0015�\u001ey\u0007��c�G���]�<�!�\u001a��xa\u001a�~\u001a��s�\u0003������>�U����=�\u0007N\u001f�\u0010C���f�a1���2$�/��ρ)~:����|N\u0007����v�\n�G�`b\u0015�S\u00047�u\u0007C�2x\u0000��z�{�j�`��|\u001eT;_I<�C�\bt�2���I<0\u0004��{X����\u0010/\u001b{\u0010������+$:����Hx6�\u0000Kvc����`��\u001d�\u000fҟ�x`����Y/\u00130\u0014���In��y/%n؟�\u0019k<�A��}(I��\u0000��{w��$��\u0007<h�sl�W\u0007`H �r\ru:��`�\u001dcl�x��3i�t\u0015��19�Z+#��\u0016/R�t�\u0013^.e�\u001c�F\r\u0018��@�O�Ư�\"-�@Cdݑ�\u0005R��Du\\l\u0014\u001e�)�ʃ=\u0018_Cb��\u0011�qһΓ�!=\n��b,\u001d)w0ܞ\r n�J�\u0002F7�\u0004\u001e����J�n��9�j6o���\u0005��\u0016MB���t(���p--��>�W���'7�{��\u0001b�:yґ�\"!��\u001f�/��>%|�0o��3a(힗�:�w\u001a�Ů��k\f��nx�t1ž�w]q�J�}3v�c*\u000bk:S����\u000f� �!�NLA��\u0002�����*\u000fD��S1�v�\u0004B�\b&f�#�\u001b�h/\u0006���\u0017Ie5��\u0011�0d\b�i��0\r�@3�v�����J�\u0007�A\u0014p_V��\u001e\u000e�x��4j�\u0007]j���CÐ\u001f=\u001b#\f�\u0000\u0007����:\u001c�wr��jB�-�$��\u0019�'{zd)ǯ�����4QK��%\f�\u001aZ\u0018Oj\\B��'jIS�B%W���;��2��\u0015d\bv|?ؓ��ܸ�r������c\u001d`\b�{�*\u0003\u001a\u001d��ڑ�H�1�\u000e��\u0005���\\|�d��_�q�Ir[�\u0018�C!\u0018W\u0015\u001e\n\u000bCcd��.��Ri\u001d��6�\u001cdj�gNR5�Qa跢%S�\u000f��c�Ϥ�6�\u0000���R\u0007��K�?)��I�����\u001ba�uV��6\u0000�\bޤxZJ���\u0003'\u0000��\u0004q\u0007;\fU��\u0000�&\u0000G�,��z�B\u0012�M�����q�\u0019�\u001aVC\nQKE�C<��Z�'WN�\u0016�\tC\u0014i*��S;q��6\r��p{O�u[\u001b@�iq��ȶO[�nFX�\u001fM�$?��kM'\u0018*���٩ݬ+v�l�������\u0001D�,�Ǘ�\u001dj RsR��Jia�M5�R�8C:\u0016�v�z7�2�}֠��Q�\u0013�]���r���|���Y��Z�I_>:\u0006�zw\u001a�\u0017y���\f�\u0004e�Y\u001f\u000fU�1UL.�\u0015\u0012?��\fE.�+��>��sF�U\u0014�]w박�\u0017����s��\u000e�B������\u0013��ho�\u001a�\u0002�z\u001a9�1\u00035�:�t�����$\f�E�k\u0015B]֣�s+�\u0003�@{�MԽ@����\u001b���\u000f�q�\n���}\u000b�0��\u0018��\u001e�f��9�\u0010�\u0007'�۳F\u000e\u001e�6G��+��W��o��\u001eH3��c2u\f���J~\u0006-(I\u001e7n\u000e`��\b\u0004R�\u000b�����0\u0014��6,��!�����~��oS���sW#��h��|��\u001c�\u001f��)�d'ݥ�+�g>r\u0004C�2�v\u0010��A�U�y\u001am3ȯ\u00163��\u0003��.оm$�\u001b\u0005���Y�}_V�\u0016�B+��q2\f�M�}D�Q��N\u000fIX9�V-�ӠqŎ��\u001d?�>!�'y\u0013\t����Ж�&\u0002\u0007����0d���-Hא\u0004\u0011(�QQPI�\u0001�\u001fNrqw�\u001f���_E�9��M�\tC���&�\\w\u0002\u00001�}����\"��Tnt��'3\u0006d3��\u0015��$%��\u0015)�\f� �h�\u0002/M\u0006���U��b��4��w�[�|W�$\f\f�n��^bT��曕FjZV�{_�WQ_����*�1�|Л7�NYU�\u0016�J�G�b�T�dj#\rI\u001f0�h���xS��Q�<�aG�źaDOfJ���4�#7���������$Yt���\b�<}\u0018\"��N�ڊ��,{$��\u0001죫b�_�1\t�v�Z rr(��4�\bw\u001b��\u0018�[�>Ř0�Ҍ嫀\b��c�\u00187�~���P���C��\u0018rO\u0006@��\u000bTY1�������AS�1��!N1��=*�D;����l�n����ͧ\u0001U���M\u001f��\u0014��\u001em�\u0019�N�\u000f��iJ\u0018�0�\u0018,�y�u,w���s��c�Y쥿��@9VIf*�2��|6���]/�\u001c%����\u0007����\\��\rL7�\u0001\u0010����l�qJç�7�\u001a�!uOM�(t-禈�\u000f\u000bS��v����=\"\u0001[�2��r�Lm�\fHn�MU~'����\n��\u001e3�\u001c�X?���~�o\u001f�E\u0006�9#`�[\u0012]���%*�ʓ7�\u000b�\u0007��2��[7�D�rh�\u0017;���\u0015RX\u0004؂�,��&�ˆ�AX]�y�,���\u0016��P)�*\u0006*ҿ\u0002PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000��+[����R\u0005\u0000\u0000*\u0007\u0000\u0000\u0013\u0000\u0000\u0000dev-1003/device.crtm�K��J\u0010F�$��;';\u0002���\f��iA\u001am�錗��U���o�>97gp�_��T%�R_____\u0010a��GA��k�\u0002\u001c�\u001d~�\f�u\r.�\u0002\u0006.\u0007�\u000eA�����H\u0000��K�/z�V)���\u0002����\u0007�-\u000f\u0002�\u001c4X�LRkb�K���*�C#n�*��ꊫ\"�nNy4!\u0007�S��h���\u0010�\tXFut���D\u001c4[��[^\u001b��.��9�;\u001b�+��\u0005\u0018�\n\u001dPV'B_#�(4T=Ju\u0015\u0018&uЅ@���\"8�\u0006���*j�40\u0004b�Q\u001dj�*(h\u0018\u0018EZk\u0003�D\u000er\bD?�2�G\u000f{�\bK�\u0018��A6\u0001��\u001b\u0018G���\u001c\u0006�\"���x�\u0012�e�2Ey����\nE�&J]$\u0016]�HC�W��\u0016�*\nE�C(��Dס�\u0000�7��c\u0019@�\u0006�I\u0001T\u0006�\u0015J~T\u0000E��b�4���\u0011���?\u001c�\u0017\u001c�VZ��\u000fO+���LfYa\u0019t�ϳn�(\u0000��fjَ���'9\nn�n桒a���+��\u001a\u001d.g�ȼcq�G1\u000e��}��/�r������s\u0000F[ی:�>���~�\u0011zf�>9+|\u0007���ܛ�\u0016�P�J�i\u0011e\u00192t�J�\u0002\u0018o\u001a\u001d\u0000��W�lW^��W�[�\u0005�&�}w\u001b���=!�\u001f����\u001d+)�0c\u0019����\u0006\u0002<\u0019�*\n����u\u001b�x\u0016�EV\u0015\u001b��=7\u0005�=e>���i��H\u0010�:\u0016'�e��^�\u001e�z�Lq��<�էm?�`�D�r}�A�B���n�����\u0000�\u001b�':�\u0012Pb�\u0001����*\u0004�Q�6���\u0010P\u0015䧖@�ۅԠ�'�bEya@]\r�\u0004�<�\u001ci,\u0003i��\u0007��z�\u0010�/�C'�%���O/�V\u0001��E���J�\f\u0012!�S���@\u0015Q��\u001e\u0010�H�o��=QGՐbo�}��|��^�J�rT)ȏ�,�\u0015`��@�8A\u0018\"��.��QDoo��C�k�>��\u0007*��7�e��>��\n��>����\r��p��{\u0019+ƒ\u0007u��Am���5x4uo�m��p�#�e\\I�T\u001f�8�|�x\u0017�����!�xo\u001bg�����ц���V`}l��N�!*�����e���Ov()���7�ۺsµ��H�Ҩ��3'��,\u0004�\u0014����xD<\u0015�����T��+�Ăs�\u0017riߤ6[�v�m_r��Z��\"<�%�˴A��i/����e�3��U��\u001b�\u001cX\u0006�w޹&\u001c\u0006Q\u001c�DFdْz��0\u0010�\"F�<o?%W�\u0001pΥ\u001cd�\r��.�\u001aMKD���9?�@�ڜ\u000f��\n!�I�:l��%�Bw���\u0001\n����{4\t�����l��kxa\u0019\u001c\t�.߽��4[����HF�l�\r������z�m:�K��z���~²�.9\u0019�\u0011t,Ӟo\u000e^���\u000b��\u0018J?�mjR���/�Rط�v��U��6�ճ��\nŲ���� �̟s^7E!�v�<���wE��#�\u000b�J^5�g�4L�3\u001d��d�j�R���X�7w\u0013�,Sš�+�6�f�K�Dy?2��<K�\u0006���EAJ`�x�{%���f��$qܦ\u000f�@�Xƴ{���OO�\u0011LH�j���{�[\u0010�\u0001�h�>��Q�\u0012\u000f�i���0\u000fi~���_,�s�����1�\u0017PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000��+[5$��t\n\u0000\u0000\u001d\u000f\u0000\u0000\u0012\u0000\u0000\u0000dev-1003/chain.pemŖ���\u0019E�\u0002�\u000e�\u000b\u0007��C��V/�䙺�b5�>}�\u001b�!�\u0019f�ɏ� ����ׯ_�xI�̿\b��k�&\u0000_�\t���ir-\n\u0002 �\n�\u001a\u000f*��D`�U;��[��\u0018\u000f�E\u0006\"8\r\u0017ە=\u0016��#J���ѽ�������W\u0014WA�r�\u0017\u001d_r\r�)\u0000\u000f$�6�@��8z�i��j��F\u0013�/\u001d�/\u001d0d6`\u000f�\u000b����k��\u0001��\u0005�����w�?7z!���+�_�;Ƒ�i��\u001b���L=���ǔ/\b���\u0013�\u001f�K���\u0004���\u0010�\u0000��4\u001b��E5\bU���$}ǈx�\u0006�@ ���\u001f��0�#}�(��f1ڷ.�\u001f�\u0000C2��|�\u0019�\u0016\u0004�[N%��̣�oZ>\u0000s\u0018���#ì\u0012;B&�f\u0019˟s��\u0012�B>0\u0014lv�f��\u001avο�}7*�ͱn��l�2\u0016���q�[�z�]�N3\u0015�\u000e\u0018��RUh`����i�:�\"3\u001d�pE�\\�;�\u0011���Jؑ�����s&ߨ�\bx]��\u0007�+��?\u0017\u0018\"�\u000f.Pj\"?\u001eDq)xV\u0011��깑v,B\u001e��\u0016����\bM�5ZᲴ�\u0001��sy\u0013\u001e#�Ð��\u0004\u0011�_��\u001a�Ɇ�.�\u001bӴ\u00182~�z�2\u001d\u0019��&�\u0014\u001fܘ\u001a��t�FL��\u0006\u001f?$aH\\*�\u001b�2ʨ��|�\u001d��Dz���(�\"\u0007�t�c)cdF\u001e\u0012�\u0006\u000f�\bG�~��a;y\u001e�\u0010��d���\u0010\u000b\r5�3�\u0018��\u0004�*\u001eY�y������\u001c\t��˩B�\u000fi��mU���(\u001c\f!���a>��P\u0017m�\n��i�ÖF\u0005�BM\n�Ůw��F>�b��� Lm�Z�\u0012\u0015�\u001ey\u0007��c�G���]�<�!�\u001a��xa\u001a�~\u001a��s�\u0003������>�U����=�\u0007N\u001f�\u0010C���f�a1���2$�/��ρ)~:����|N\u0007����v�\n�G�`b\u0015�S\u00047�u\u0007C�2x\u0000��z�{�j�`��|\u001eT;_I<�C�\bt�2���I<0\u0004��{X����\u0010/\u001b{\u0010������+$:����Hx6�\u0000Kvc����`��\u001d�\u000fҟ�x`����Y/\u00130\u0014���In��y/%n؟�\u0019k<�A��}(I��\u0000��{w��$��\u0007<h�sl�W\u0007`H �r\ru:��`�\u001dcl�x��3i�t\u0015��19�Z+#��\u0016/R�t�\u0013^.e�\u001c�F\r\u0018��@�O�Ư�\"-�@Cdݑ�\u0005R��Du\\l\u0014\u001e�)�ʃ=\u0018_Cb��\u0011�qһΓ�!=\n��b,\u001d)w0ܞ\r n�J�\u0002F7�\u0004\u001e����J�n��9�j6o���\u0005��\u0016MB���t(���p--��>�W���'7�{��\u0001b�:yґ�\"!��\u001f�/��>%|�0o��3a(힗�:�w\u001a�Ů��k\f��nx�t1ž�w]q�J�}3v�c*\u000bk:S����\u000f� �!�NLA��\u0002�����*\u000fD��S1�v�\u0004B�\b&f�#�\u001b�h/\u0006���\u0017Ie5��\u0011�0d\b�i��0\r�@3�v�����J�\u0007�A\u0014p_V��\u001e\u000e�x��4j�\u0007]j���CÐ\u001f=\u001b#\f�\u0000\u0007����:\u001c�wr��jB�-�$��\u0019�'{zd)ǯ�����4QK��%\f�\u001aZ\u0018Oj\\B��'jIS�B%W���;��2��\u0015d\bv|?ؓ��ܸ�r������c\u001d`\b�{�*\u0003\u001a\u001d��ڑ�H�1�\u000e��\u0005���\\|�d��_�q�Ir[�\u0018�C!\u0018W\u0015\u001e\n\u000bCcd��.��Ri\u001d��6�\u001cdj�gNR5�Qa跢%S�\u000f��c�Ϥ�6�\u0000���R\u0007��K�?)��I�����\u001ba�uV��6\u0000�\bޤxZJ���\u0003'\u0000��\u0004q\u0007;\fU��\u0000�&\u0000G�,��z�B\u0012�M�����q�\u0019�\u001aVC\nQKE�C<��Z�'WN�\u0016�\tC\u0014i*��S;q��6\r��p{O�u[\u001b@�iq��ȶO[�nFX�\u001fM�$?��kM'\u0018*���٩ݬ+v�l�������\u0001D�,�Ǘ�\u001dj RsR��Jia�M5�R�8C:\u0016�v�z7�2�}֠��Q�\u0013�]���r���|���Y��Z�I_>:\u0006�zw\u001a�\u0017y���\f�\u0004e�Y\u001f\u000fU�1UL.�\u0015\u0012?��\fE.�+��>��sF�U\u0014�]w박�\u0017����s��\u000e�B������\u0013��ho�\u001a�\u0002�z\u001a9�1\u00035�:�t�����$\f�E�k\u0015B]֣�s+�\u0003�@{�MԽ@����\u001b���\u000f�q�\n���}\u000b�0��\u0018��\u001e�f��9�\u0010�\u0007'�۳F\u000e\u001e�6G��+��W��o��\u001eH3��c2u\f���J~\u0006-(I\u001e7n\u000e`��\b\u0004R�\u000b�����0\u0014��6,��!�����~��oS���sW#��h��|��\u001c�\u001f��)�d'ݥ�+�g>r\u0004C�2�v\u0010��A�U�y\u001am3ȯ\u00163��\u0003��.оm$�\u001b\u0005���Y�}_V�\u0016�B+��q2\f�M�}D�Q��N\u000fIX9�V-�ӠqŎ��\u001d?�>!�'y\u0013\t����Ж�&\u0002\u0007����0d���-Hא\u0004\u0011(�QQPI�\u0001�\u001fNrqw�\u001f���_E�9��M�\tC���&�\\w\u0002\u00001�}����\"��Tnt��'3\u0006d3��\u0015��$%��\u0015)�\f� �h�\u0002/M\u0006���U��b��4��w�[�|W�$\f\f�n��^bT��曕FjZV�{_�WQ_����*�1�|Л7�NYU�\u0016�J�G�b�T�dj#\rI\u001f0�h���xS��Q�<�aG�źaDOfJ���4�#7���������$Yt���\b�<}\u0018\"��N�ڊ��,{$��\u0001죫b�_�1\t�v�Z rr(��4�\bw\u001b��\u0018�[�>Ř0�Ҍ嫀\b��c�\u00187�~���P���C��\u0018rO\u0006@��\u000bTY1�������AS�1��!N1��=*�D;����l�n����ͧ\u0001U���M\u001f��\u0014��\u001em�\u0019�N�\u000f��iJ\u0018�0�\u0018,�y�u,w���s��c�Y쥿��@9VIf*�2��|6���]/�\u001c%����\u0007����\\��\rL7�\u0001\u0010����l�qJç�7�\u001a�!uOM�(t-禈�\u000f\u000bS��v����=\"\u0001[�2��r�Lm�\fHn�MU~'����\n��\u001e3�\u001c�X?���~�o\u001f�E\u0006�9#`�[\u0012]���%*�ʓ7�\u000b�\u0007��2��[7�D�rh�\u0017;���\u0015RX\u0004؂�,��&�ˆ�AX]�y�,���\u0016��P)�*\u0006*ҿ\u0002PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000��+[\u0018��\n^\u0000\u0000\u0000�\u0000\u0000\u0000\u000b\u0000\u0000\u0000results.csv}ʻ\n� \u0014\u0000нo�A/��\u001a��9|�L,\u0004���Q��t�c0;��3\u0010�}�$�E@\u0018�<�D\"i�0�˺��w��b>�l�\u000f\u0015m\u001fa\u0016b�F��0�\u0010���߮��:\t��PK\u0001\u0002?\u0003\u0014\u0000\u0000\b\b\u0000��+[�z\u0003eS\u0005\u0000\u0000*\u0007\u0000\u0000\u0013\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��\u0000\u0000\u0000\u0000dev-1002/device.crtPK\u0001\u0002?\u0003\u0014\u0000\u0000\b\b\u0000��+[5$��t\n\u0000\u0000\u001d\u000f\u0000\u0000\u0012\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000���\u0005\u0000\u0000dev-1002/chain.pemPK\u0001\u0002?\u0003\u0014\u0000\u0000\b\b\u0000��+[����R\u0005\u0000\u0000*\u0007\u0000\u0000\u0013\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��(\u0010\u0000\u0000dev-1003/device.crtPK\u0001\u0002?\u0003\u0014\u0000\u0000\b\b\u0000��+[5$��t\n\u0000\u0000\u001d\u000f\u0000\u0000\u0012\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000���\u0015\u0000\u0000dev-1003/chain.pemPK\u0001\u0002?\u0003\u0014\u0000\u0000\b\b\u0000��+[\u0018��\n^\u0000\u0000\u0000�\u0000\u0000\u0000\u000b\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��O \u0000\u0000results.csvPK\u0005\u0006\u0000\u0000\u0000\u0000\u0005\u0000\u0005\u0000;\u0001\u0000\u0000� \u0000\u0000\u0000\u0000"
+								}
+							]
 						}
 					],
 					"event": [
@@ -1828,6 +1817,133 @@
 							"response": []
 						}
 					]
+				},
+				{
+					"name": "Devices: Create",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev-1001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Generate a CSR",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							},
+							{
+								"key": "x-service-key",
+								"value": "{{service_key}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev-1001\",\n  \"rsaBits\": 2048,\n  \"subject\": { \"CN\": \"device:dev-1001\", \"O\": \"org_mfb5koh596lbrg6r\" },\n  \"dnsNames\": [\"dev-1001.example.local\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{registrar_base}}/v1/csr/generate",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"csr",
+								"generate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Devices: List by Org",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{registrar_base}}/v1/devices?orgId={{org_id}}",
+							"host": [
+								"{{registrar_base}}"
+							],
+							"path": [
+								"v1",
+								"devices"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{org_id}}"
+								}
+							]
+						}
+					},
+					"response": []
 				},
 				{
 					"name": "Health",
