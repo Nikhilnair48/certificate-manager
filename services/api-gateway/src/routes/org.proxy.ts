@@ -148,6 +148,9 @@ const orgProxyRoutes: FastifyPluginAsync = async (app) => {
   // Invites
   app.post("/v1/organizations/:id/invites", async (req, reply) => forward(app, req, reply));
   app.post("/v1/invites/accept", async (req, reply) => forward(app, req, reply));
+
+  // Internal S2S
+  app.get("/v1/_s2s/organizations/:orgId/memberships/by-user/:userId", async (req, reply) => forward(app, req, reply));
 };
 
 export default orgProxyRoutes;
