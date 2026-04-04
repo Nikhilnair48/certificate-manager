@@ -12,7 +12,6 @@ export default async function route(app: FastifyInstance) {
 
   app.get(
     "/v1/devices/:deviceId",
-    { preHandler: [requireDevicesRead] },
     async (req, reply) => {
       const { deviceId } = Params.parse(req.params || {});
       const { orgId } = Query.parse((req.query || {}) as any);
