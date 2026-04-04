@@ -49,7 +49,12 @@ export class EmsignClient {
   async getCertificate(orderNumber: string): Promise<EmsignResponse> {
     return this.post("GetCertificate", { orderNumber });
   }
-
+  async cancelOrder(orderNumber: string): Promise<EmsignResponse> {
+    return this.post("CancelOrder", { orderNumber });
+  }
+  async revokeOrder(orderNumber: string, reason?: string): Promise<EmsignResponse> {
+    return this.post("RevokeOrder", { orderNumber, reason });
+  }
 
   // ---------- Core call helper with meta & retries ----------
 
