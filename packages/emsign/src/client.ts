@@ -43,8 +43,12 @@ export class EmsignClient {
   async verifyDcv(orderNumber: string, token: unknown): Promise<EmsignResponse> {
     return this.post("VerifyDcv", { orderNumber, token });
   }
-
-
+  async trackOrder(orderNumber: string): Promise<EmsignResponse> {
+    return this.post("TrackOrder", { orderNumber });
+  }
+  async getCertificate(orderNumber: string): Promise<EmsignResponse> {
+    return this.post("GetCertificate", { orderNumber });
+  }
 
 
   // ---------- Core call helper with meta & retries ----------
