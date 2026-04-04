@@ -57,7 +57,7 @@ export async function createOrgRole(
   const res = await withTx(async (c) => {
     const r = await c.query(
       `insert into org_roles (id, org_id, name, description, is_system)
-       values (gen_random_uuid()::text, $1,$2,$3,false)
+       values (gen_random_uuid(), $1,$2,$3,false)
        returning *`,
       [orgId, name, description ?? null]
     );
@@ -189,7 +189,7 @@ export async function createOrgRoleWithPerms(
 
     const r = await c.query(
       `insert into org_roles (id, org_id, name, description, is_system)
-       values (gen_random_uuid()::text, $1,$2,$3,false)
+       values (gen_random_uuid(), $1,$2,$3,false)
        returning *`,
       [orgId, name, description]
     );
@@ -257,7 +257,7 @@ export async function unassignUsers(
 
     const r = await c.query(
       `delete from org_user_roles
-        where org_id=$1 and org_role_id=$2 and user_id = any($3::text[])`,
+        where org_id=$1 and org_role_id=$2 and user_id = any($3::uuid[])`,
       [orgId, roleId, userIds]
     );
     await bumpVersion(orgId, c);
