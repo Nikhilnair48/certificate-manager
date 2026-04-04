@@ -3,9 +3,44 @@ import Fastify from "fastify";
 import axios from "axios";
 import { z } from "zod";
 import { makeAuthGuard, createLogger, errors } from "@app/common-lib";
+import cors from "@fastify/cors";
+import getDeviceById from "./routes/devices.getById.composed.route";
+import identityProxyRoutes from "./routes/identity.proxy";
+import userProxyRoutes from "./routes/user.proxy";
+import orgProxyRoutes from "./routes/org.proxy";
+import iamProxyRoutes from "./routes/iam.proxy";
+import pkiProxyRoutes from "./routes/pki.proxy";
+import registrarProxyRoutes from "./routes/registrar.proxy";
+import notificationProxyRoutes from "./routes/notification.proxy";
 
 const log = createLogger("gateway");
 const app = Fastify({ loggerInstance: log });
+
+// app.register(cors, {
+//   origin: true, // reflect the request Origin header (works with or without credentials)
+//   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+//   allowedHeaders: [
+//     "Content-Type",
+//     "Authorization",
+//     "x-service-key",
+//     "x-user-id",
+//     "x-org-id",
+//     "x-role",
+//     "x-session-id",
+//   ],
+//   credentials: false, // set to true only if you actually send cookies
+//   maxAge: 86400,      // cache preflight for 1 day
+// })
+
+app.register(cors, {
+  origin: '*', // allow ANY origin => Access-Control-Allow-Origin: *
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ["*"],
+  exposedHeaders: ["*"],
+  credentials: false,          // required when using '*'
+  preflightContinue: false     // let the plugin handle OPTIONS and end the request
+});
+
 
 // ───────────────────────────────────────────────────────────────────────────────
 // Internal service URLs
@@ -184,6 +219,15 @@ app.post("/forgot-password", async (req, reply) => {
 });
 
 app.get("/health", async () => ({ ok: true, gateway: true }));
+
+app.register(getDeviceById);
+app.register(identityProxyRoutes);
+app.register(userProxyRoutes);
+app.register(orgProxyRoutes);
+app.register(iamProxyRoutes);
+app.register(pkiProxyRoutes);
+app.register(registrarProxyRoutes);
+app.register(notificationProxyRoutes);
 
 // ───────────────────────────────────────────────────────────────────────────────
 // Boot
