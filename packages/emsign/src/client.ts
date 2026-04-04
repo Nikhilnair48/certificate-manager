@@ -34,7 +34,9 @@ export class EmsignClient {
   }
 
   // Orders (subset we’ll use later, wired now so 01.3 is trivial)
-
+  async generateOrderSSL(payload: unknown): Promise<EmsignResponse> {
+    return this.post("GenerateOrderSSL", payload);
+  }
 
 
 
