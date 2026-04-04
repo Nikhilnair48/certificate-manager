@@ -149,6 +149,9 @@ const registrarProxyRoutes: FastifyPluginAsync = async (app) => {
   // has a composed handler already (devices.getById.composed.route.ts).
   app.patch("/v1/devices/:deviceId", async (req, reply) => forward(app, req, reply));
   app.post("/v1/devices", async (req, reply) => forward(app, req, reply));
+
+  // --- CSR + manual issue/revoke ---
+  app.post("/v1/csr/generate", async (req, reply) => forward(app, req, reply));
 };
 
 export default registrarProxyRoutes;
