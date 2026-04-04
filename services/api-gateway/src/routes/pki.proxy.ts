@@ -142,6 +142,13 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const pkiProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway; forwarded to /v1/health downstream) ---
   app.get("/pki/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- PKI surface (unprefixed paths) ---
+  app.get("/v1/certificates", async (req, reply) => forward(app, req, reply));
+//   app.get("/v1/certificates/:serial", async (req, reply) => forward(app, req, reply));
+
+  app.post("/v1/certificates/issue", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/certificates/revoke", async (req, reply) => forward(app, req, reply));
 };
 
 export default pkiProxyRoutes;
