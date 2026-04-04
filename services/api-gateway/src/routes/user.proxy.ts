@@ -140,6 +140,7 @@ const userProxyRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/v1/users/:id", async (req, reply) => forward(app, req, reply));
   app.patch("/v1/users/:id", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/users/:id/deactivate", async (req, reply) => forward(app, req, reply));
 };
 
 export default userProxyRoutes;
