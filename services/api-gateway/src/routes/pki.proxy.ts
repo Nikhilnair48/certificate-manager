@@ -152,6 +152,11 @@ const pkiProxyRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/v1/certificates/bulk/issue", async (req, reply) => forward(app, req, reply));
   app.post("/v1/certificates/bulk/revoke", async (req, reply) => forward(app, req, reply));
+
+  app.get("/v1/chain.pem", async (req, reply) => forward(app, req, reply));
+  app.get("/v1/crl.json", async (req, reply) => forward(app, req, reply));
+  // If you later expose a real X.509 CRL at /v1/crl, this will just work:
+  app.get("/v1/crl", async (req, reply) => forward(app, req, reply));
 };
 
 export default pkiProxyRoutes;
