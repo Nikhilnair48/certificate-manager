@@ -154,6 +154,9 @@ const registrarProxyRoutes: FastifyPluginAsync = async (app) => {
   app.post("/v1/csr/generate", async (req, reply) => forward(app, req, reply));
   app.post("/v1/manual/issue", async (req, reply) => forward(app, req, reply));
   app.post("/v1/manual/revoke", async (req, reply) => forward(app, req, reply));
+
+  // --- Bulk issue (multipart upload → ZIP response) ---
+  app.post("/v1/manual/bulk/issue", async (req, reply) => forward(app, req, reply));
 };
 
 export default registrarProxyRoutes;
