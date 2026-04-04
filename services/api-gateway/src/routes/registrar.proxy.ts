@@ -142,6 +142,13 @@ async function forward(_app: FastifyInstance, req: any, reply: any, overridePath
 const registrarProxyRoutes: FastifyPluginAsync = async (app) => {
   // --- Health (prefixed at gateway; forwarded to /v1/health downstream) ---
   app.get("/registrar/v1/health", async (req, reply) => forward(app, req, reply, "/v1/health"));
+
+  // --- Devices (unprefixed paths) ---
+  app.get("/v1/devices", async (req, reply) => forward(app, req, reply));
+  // ⚠️ Intentionally DO NOT register GET /v1/devices/:deviceId because the gateway
+  // has a composed handler already (devices.getById.composed.route.ts).
+  app.patch("/v1/devices/:deviceId", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/devices", async (req, reply) => forward(app, req, reply));
 };
 
 export default registrarProxyRoutes;
