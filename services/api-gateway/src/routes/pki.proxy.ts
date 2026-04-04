@@ -149,6 +149,9 @@ const pkiProxyRoutes: FastifyPluginAsync = async (app) => {
 
   app.post("/v1/certificates/issue", async (req, reply) => forward(app, req, reply));
   app.post("/v1/certificates/revoke", async (req, reply) => forward(app, req, reply));
+
+  app.post("/v1/certificates/bulk/issue", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/certificates/bulk/revoke", async (req, reply) => forward(app, req, reply));
 };
 
 export default pkiProxyRoutes;
