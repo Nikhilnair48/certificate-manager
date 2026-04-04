@@ -139,6 +139,11 @@ const orgProxyRoutes: FastifyPluginAsync = async (app) => {
   app.post("/v1/organizations", async (req, reply) => forward(app, req, reply));
   app.get("/v1/organizations/:id", async (req, reply) => forward(app, req, reply));
   app.patch("/v1/organizations/:id", async (req, reply) => forward(app, req, reply));
+
+  // Memberships
+  app.get("/v1/organizations/:id/memberships", async (req, reply) => forward(app, req, reply));
+  app.post("/v1/organizations/:id/memberships", async (req, reply) => forward(app, req, reply));
+  app.patch("/v1/organizations/:id/memberships/:membershipId", async (req, reply) => forward(app, req, reply));
 };
 
 export default orgProxyRoutes;
