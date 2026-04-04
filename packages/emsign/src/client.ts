@@ -37,8 +37,12 @@ export class EmsignClient {
   async generateOrderSSL(payload: unknown): Promise<EmsignResponse> {
     return this.post("GenerateOrderSSL", payload);
   }
-
-
+  async getDcv(orderNumber: string): Promise<EmsignResponse> {
+    return this.post("GetDcv", { orderNumber });
+  }
+  async verifyDcv(orderNumber: string, token: unknown): Promise<EmsignResponse> {
+    return this.post("VerifyDcv", { orderNumber, token });
+  }
 
 
 
