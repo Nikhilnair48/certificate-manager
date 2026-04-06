@@ -1010,7 +1010,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"test5@gmail.com\",\n  \"phone\": \"+919497264248\",\n  \"name\": \"Test\"\n}",
+							"raw": "{\n  \"email\": \"viralkilosr@gmail.com\",\n  \"phone\": \"+919497264248\",\n  \"name\": \"Test\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1046,16 +1046,22 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							}
+						],
 						"url": {
-							"raw": "{{user_base}}/v1/users/{{user_id}}",
+							"raw": "{{user_base}}/v1/users/{{userId}}",
 							"host": [
 								"{{user_base}}"
 							],
 							"path": [
 								"v1",
 								"users",
-								"{{user_id}}"
+								"{{userId}}"
 							]
 						}
 					},
@@ -1088,11 +1094,6 @@
 								"users"
 							],
 							"query": [
-								{
-									"key": "email",
-									"value": "{{admin_email}}",
-									"disabled": true
-								},
 								{
 									"key": "email",
 									"value": "{{email}}"
