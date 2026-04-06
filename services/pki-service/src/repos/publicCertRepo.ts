@@ -26,3 +26,33 @@ export async function getDcvByHostAndFile(domain: string, filename: string) {
   );
   return r.rowCount ? r.rows[0] : null;
 }
+
+export async function getDcvByOrder(orderNumber: string) {
+  const r = await query<{ org_id: string; domain: string }>(
+    `select org_id, domain from public.public_dcv_challenges where order_number=$1 limit 1`,
+    [orderNumber]
+  );
+  return r.rowCount ? r.rows[0] : null;
+}
+
+export async function upsertPublicTlsFromEmSign(p: {
+  orgId: string; domain: string; orderNumber: string;
+  issuerCn: string; notBefore: string; notAfter: string; fingerprintSha256: string;
+  pathKey?: string | null; pathCert?: string | null; pathChain?: string | null; installedOn?: string | null;
+}) {
+  const r = await query<{ id: number }>(
+    `insert into public.public_tls_certificates
+      (org_id, domain, source, order_number, issuer_cn, not_before, not_after, fingerprint_sha256,
+       path_key, path_cert, path_chain, installed_on)
+     values ($1,$2,'emsign_rest',$3,$4,$5,$6,$7,$8,$9,$10,$11)
+     on conflict (order_number) where order_number is not null
+     do update set issuer_cn=excluded.issuer_cn, not_before=excluded.not_before, not_after=excluded.not_after,
+                  fingerprint_sha256=excluded.fingerprint_sha256,
+                  path_key=excluded.path_key, path_cert=excluded.path_cert, path_chain=excluded.path_chain,
+                  installed_on=excluded.installed_on
+     returning id`,
+    [p.orgId, p.domain, p.orderNumber, p.issuerCn, p.notBefore, p.notAfter, p.fingerprintSha256,
+     p.pathKey ?? null, p.pathCert ?? null, p.pathChain ?? null, p.installedOn ?? null]
+  );
+  return r.rows[0].id;
+}
