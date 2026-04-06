@@ -182,6 +182,23 @@ export class StubEmsignClient {
     return { meta: { status: "1" }, certPem, chainPem: await fs.readFile(this.caCrt, "utf8") };
   }
 
+  async cancelOrder(orderNumber: string) {
+    await this.init(); await delay(this.opt.latencyMs);
+    await this.store.with((s) => {
+      const ord = s.orders[orderNumber];
+      if (ord) ord.state = "CANCELLED";
+      return null;
+    });
+    return { meta: { status: "1" } };
+  }
 
-
+  async revokeOrder(orderNumber: string, _reason?: string) {
+    await this.init(); await delay(this.opt.latencyMs);
+    await this.store.with((s) => {
+      const ord = s.orders[orderNumber];
+      if (ord) ord.state = "REVOKED";
+      return null;
+    });
+    return { meta: { status: "1" } };
+  }
 }
