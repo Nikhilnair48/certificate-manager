@@ -1,0 +1,82 @@
+/**
+ * Stub emSign client for demos (EMSIGN_MODE=stub).
+ * - Persists orders to <CA_DATA_DIR>/emsign-stub/orders.json
+ * - Creates a demo CA (if missing) under the same folder
+ * - Signs incoming CSR on finalize using openssl
+ */
+import { promises as fs } from "node:fs";
+import * as path from "node:path";
+import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { FileStore, StubOrder, StubDcv } from "./store.js";
+
+function delay(ms: number) { return new Promise(res => setTimeout(res, ms)); }
+function nowIso() { return new Date().toISOString(); }
+
+async function sh(cmd: string, args: string[], cwd?: string): Promise<{stdout:string,stderr:string}> {
+  return new Promise((resolve, reject) => {
+    const p = execFile(cmd, args, { cwd }, (err, stdout, stderr) => {
+      if (err) return reject(Object.assign(err, { stdout, stderr }));
+      resolve({ stdout: String(stdout), stderr: String(stderr) });
+    });
+  });
+}
+
+export interface StubOptions {
+  dataDir: string;          // typically CA_DATA_DIR
+  issuerCn: string;         // e.g. "Sandrit Demo CA"
+  validDays: number;        // cert validity for demo certs
+  latencyMs: number;        // artificial latency per call
+}
+
+export class StubEmsignClient {
+  private readonly store: FileStore;
+  private readonly caDir: string;
+  private readonly caKey: string;
+  private readonly caCrt: string;
+
+  constructor(private readonly opt: StubOptions) {
+    this.store = new FileStore(opt.dataDir);
+    this.caDir = path.join(opt.dataDir, "emsign-stub");
+    this.caKey = path.join(this.caDir, "demo-ca.key");
+    this.caCrt = path.join(this.caDir, "demo-ca.crt");
+  }
+
+  // ---------- bootstrap ----------
+  private async init(): Promise<void> {
+    await this.store.init();
+    await fs.mkdir(this.caDir, { recursive: true });
+    // ensure CA exists
+    try {
+      await fs.access(this.caKey);
+      await fs.access(this.caCrt);
+    } catch {
+      // Create a simple self-signed CA for demo use
+      // NOTE: requires `openssl` to be installed (which you already use for CSRs).
+      await sh("openssl", ["genrsa", "-out", this.caKey, "2048"]);
+      await sh("openssl", [
+        "req", "-x509", "-new", "-nodes",
+        "-key", this.caKey,
+        "-sha256",
+        "-days", "3650",
+        "-subj", `/CN=${this.opt.issuerCn}`,
+        "-out", this.caCrt,
+      ]);
+    }
+  }
+
+  // ---------- emSign-like surface ----------
+
+  async validateCredentials() {
+    await this.init(); await delay(this.opt.latencyMs);
+    return { meta: { status: "1", message: "ok (stub)" } };
+  }
+
+
+
+
+
+
+
+
+}
