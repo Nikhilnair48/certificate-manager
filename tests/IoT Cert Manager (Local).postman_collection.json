@@ -37,7 +37,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"organizationId\": \"{{org_id}}\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"{{phone}}\"\n}",
+									"raw": "{\n  \"organizationId\": \"{{org_id}}\",\n  \"email\": \"{{email}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -85,7 +85,7 @@
 								"header": [],
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"loginId\": \"otp_ybJZTzhX85\",\n  \"otp\": \"581007\"\n}",
+									"raw": "{\n  \"loginId\": \"{{loginId}}\",\n  \"otp\": \"{{otp}}\"\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -446,9 +446,9 @@
 						"method": "POST",
 						"header": [],
 						"url": {
-							"raw": "{{identity_base}}/v1/auth/logout",
+							"raw": "{{gateway_base}}/v1/auth/logout",
 							"host": [
-								"{{identity_base}}"
+								"{{gateway_base}}"
 							],
 							"path": [
 								"v1",
