@@ -1384,11 +1384,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{gateway_base}}/health",
+							"raw": "{{gateway_base}}/v1/health",
 							"host": [
 								"{{gateway_base}}"
 							],
 							"path": [
+								"v1",
 								"health"
 							]
 						}
@@ -1468,6 +1469,52 @@
 							],
 							"path": [
 								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get device by Id",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							},
+							{
+								"key": "x-org-id",
+								"value": "{{org_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_base}}/v1/devices/{{device_id}}?orgId={{org_id}}",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"v1",
+								"devices",
+								"{{device_id}}"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{org_id}}"
+								}
 							]
 						}
 					},
