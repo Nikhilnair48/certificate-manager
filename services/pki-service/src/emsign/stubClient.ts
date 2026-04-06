@@ -104,7 +104,33 @@ export class StubEmsignClient {
     return { meta: { status: "1" }, orderNumber };
   }
 
+  async getDcv(orderNumber: string) {
+    await this.init(); await delay(this.opt.latencyMs);
+    const ord = (await this.store.load()).orders[orderNumber];
+    if (!ord) return { meta: { status: "0", errorCode: "STB-404", errorMessage: "order not found" } };
+    return {
+      meta: { status: "1" },
+      dcvList: [{
+        domain: ord.dcv.domain,
+        method: ord.dcv.method,
+        filename: ord.dcv.filename,
+        content: ord.dcv.content,
+        expiresAt: ord.dcv.expiresAt,
+      }],
+    };
+  }
 
+  async verifyDcv(orderNumber: string, _token: unknown) {
+    await this.init(); await delay(this.opt.latencyMs);
+    await this.store.with((s) => {
+      const ord = s.orders[orderNumber];
+      if (!ord) throw new Error("order not found");
+      // Light check only; your route ensures the DCV file is served.
+      ord.state = "VERIFIED";
+      return null;
+    });
+    return { meta: { status: "1" }, verified: true };
+  }
 
 
 
