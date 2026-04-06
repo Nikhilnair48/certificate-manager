@@ -1344,10 +1344,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -1358,12 +1359,11 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{notify_base}}/v1/health",
+							"raw": "{{notify_base}}/health",
 							"host": [
 								"{{notify_base}}"
 							],
 							"path": [
-								"v1",
 								"health"
 							]
 						}
