@@ -132,7 +132,55 @@ export class StubEmsignClient {
     return { meta: { status: "1" }, verified: true };
   }
 
+  async trackOrder(orderNumber: string) {
+    await this.init(); await delay(this.opt.latencyMs);
+    const ord = (await this.store.load()).orders[orderNumber];
+    if (!ord) return { meta: { status: "0", errorCode: "STB-404", errorMessage: "order not found" } };
+    return { meta: { status: "1" }, state: ord.state, lastUpdate: nowIso() };
+  }
 
+  async getCertificate(orderNumber: string) {
+    await this.init(); await delay(this.opt.latencyMs);
+    let certPem: string | undefined;
+
+    await this.store.with(async (s) => {
+      const ord = s.orders[orderNumber];
+      if (!ord) throw new Error("order not found");
+      if (ord.state !== "VERIFIED" && ord.state !== "ISSUED") {
+        // proceed anyway for demo, but you can enforce "VERIFIED" if you prefer
+      }
+
+      if (!ord.certPem) {
+        // Write CSR to a temp file and sign it with our demo CA
+        const tmpDir = path.join(this.caDir, "tmp");
+        await fs.mkdir(tmpDir, { recursive: true });
+        const csrPath = path.join(tmpDir, `${orderNumber}.csr`);
+        const crtPath = path.join(tmpDir, `${orderNumber}.crt`);
+        await fs.writeFile(csrPath, ord.csrPem, "utf8");
+
+        // Sign CSR -> leaf cert
+        await sh("openssl", [
+          "x509", "-req",
+          "-in", csrPath,
+          "-CA", this.caCrt,
+          "-CAkey", this.caKey,
+          "-CAcreateserial",
+          "-out", crtPath,
+          "-days", String(this.opt.validDays),
+          "-sha256",
+        ]);
+
+        ord.certPem = await fs.readFile(crtPath, "utf8");
+        ord.chainPem = await fs.readFile(this.caCrt, "utf8");
+        ord.state = "ISSUED";
+      }
+
+      certPem = ord.certPem;
+      return null;
+    });
+
+    return { meta: { status: "1" }, certPem, chainPem: await fs.readFile(this.caCrt, "utf8") };
+  }
 
 
 
