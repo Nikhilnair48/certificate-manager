@@ -680,9 +680,9 @@
 							}
 						],
 						"url": {
-							"raw": "{{org_base}}/v1/organizations?tier={{org_tier}}",
+							"raw": "{{gateway_base}}/v1/organizations?tier={{org_tier}}",
 							"host": [
-								"{{org_base}}"
+								"{{gateway_base}}"
 							],
 							"path": [
 								"v1",
@@ -783,7 +783,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"userId\": \"{{user_id}}\",\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
+							"raw": "{\n  \"userId\": \"{{userId}}\",\n  \"role\": \"OWNER\",\n  \"loginFactorsRequired\": [\n    \"SMS\"\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
