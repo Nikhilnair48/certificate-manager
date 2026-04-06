@@ -72,6 +72,37 @@ export class StubEmsignClient {
     return { meta: { status: "1", message: "ok (stub)" } };
   }
 
+  async generateOrderSSL(payload: any) {
+    await this.init(); await delay(this.opt.latencyMs);
+    const domain = String(payload?.domain || payload?.fqdn || "");
+    const csrPem = String(payload?.csrPem || payload?.csr || "");
+    if (!domain || !csrPem) {
+      return { meta: { status: "0", errorCode: "STB-400", errorMessage: "domain/csrPem required" } };
+    }
+
+    const orderNumber = FileStore.newOrderNumber();
+    const dcv: StubDcv = {
+      method: "HTTP",
+      domain,
+      filename: `${orderNumber}.txt`,
+      content: `sandrit-verify-${randomBytes(8).toString("hex")}`,
+      expiresAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+    };
+
+    await this.store.with((s) => {
+      s.orders[orderNumber] = {
+        orderNumber,
+        domain,
+        csrPem,
+        state: "PENDING_DCV",
+        createdAt: nowIso(),
+        dcv,
+      } as StubOrder;
+      return null;
+    });
+
+    return { meta: { status: "1" }, orderNumber };
+  }
 
 
 
