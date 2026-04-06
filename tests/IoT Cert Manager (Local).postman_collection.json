@@ -1889,7 +1889,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev-1001\"\n}",
+							"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"dev-1011\",\n  \"metadata\": {\n      \"model\": \"ABC123\",\n      \"location\": \"lab-7\"\n    }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1999,10 +1999,11 @@
 						{
 							"listen": "test",
 							"script": {
-								"type": "text/javascript",
 								"exec": [
 									"pm.test('200 OK', ()=>pm.response.code===200);"
-								]
+								],
+								"type": "text/javascript",
+								"packages": {}
 							}
 						}
 					],
@@ -2022,6 +2023,97 @@
 								"health"
 							]
 						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get certificates by device Id",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-org-id",
+								"value": "{{orgId}}",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_base}}/v1/certificates?orgId={{orgId}}&deviceId=dev-1011&limit=1",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"v1",
+								"certificates"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{orgId}}"
+								},
+								{
+									"key": "deviceId",
+									"value": "dev-1011"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						},
+						"description": "Generated from cURL: curl -X GET \"http://localhost:4010/v1/certificates?orgId=org_mfb5koh596lbrg6r&deviceId=dev-1011&limit=1\" \\\n  -H \"Authorization: Bearer <YOUR_USER_JWT>\" \\\n  -H \"x-org-id: org_mfb5koh596lbrg6r\" \\\n  -H \"accept: application/json\"\n"
+					},
+					"response": []
+				},
+				{
+					"name": "Get certificates by serial",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-org-id",
+								"value": "{{orgId}}",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_base}}/v1/certificates/416847?orgId={{orgId}}",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"v1",
+								"certificates",
+								"416847"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{orgId}}"
+								}
+							]
+						},
+						"description": "Generated from cURL: curl -X GET \"http://localhost:4010/v1/certificates?orgId=org_mfb5koh596lbrg6r&deviceId=dev-1011&limit=1\" \\\n  -H \"Authorization: Bearer <YOUR_USER_JWT>\" \\\n  -H \"x-org-id: org_mfb5koh596lbrg6r\" \\\n  -H \"accept: application/json\"\n"
 					},
 					"response": []
 				}
