@@ -1,12 +1,20 @@
 {
   "name": "backend-monorepo",
   "private": true,
-  "workspaces": ["packages/*", "services/*"],
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
   "scripts": {
     "clean": "rm -rf packages/*/dist services/*/dist || true",
-    "clean:node_modules": "rm -rf services/*/node_modules services/*/package-lock.json || true",
-    "bootstrap": "npm --workspace packages/common-lib run build && node scripts/ensure-envs.mjs",
+    "clean:node_modules": "rm -rf services/*/node_modules services/*/package-lock.json packages/*/node_modules packages/*/package-lock.json || true",
+    "deps:install": "npm install",
+    "deps:ci": "npm ci",
+    "deps:refresh": "npm run clean:node_modules && npm run deps:install",
+    "build:libs": "npm --workspace packages/common-lib run build && npm --workspace packages/emsign run build",
+    "bootstrap": "npm run build:libs && node scripts/ensure-envs.mjs",
     "dev:lib": "npm --workspace packages/common-lib run dev",
+    "dev:emsign": "npm --workspace packages/emsign run dev",
     "dev:identity": "npm --workspace services/identity-service run dev",
     "dev:user": "npm --workspace services/user-service run dev",
     "dev:org": "npm --workspace services/organization-service run dev",
@@ -15,7 +23,7 @@
     "dev:gateway": "npm --workspace services/api-gateway run dev",
     "dev:pki": "npm --workspace services/pki-service run dev",
     "dev:registrar": "npm --workspace services/registrar-service run dev",
-    "dev:watch": "concurrently -k -n lib,identity,user,org,notify,gateway,pki,registrar,iam -c white,magenta,blue,yellow,green,cyan,red,orange \"npm:dev:lib\" \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\" \"npm:dev:pki\" \"npm:dev:registrar\" \"npm:dev:iam\"",
+    "dev:watch": "concurrently -k -n identity,user,org,notify,gateway,pki,registrar,iam -c white,gray,magenta,blue,yellow,green,cyan,red,orange,purple \"npm:dev:identity\" \"npm:dev:user\" \"npm:dev:org\" \"npm:dev:notify\" \"npm:dev:gateway\" \"npm:dev:pki\" \"npm:dev:registrar\" \"npm:dev:iam\"",
     "dev": "npm run clean && npm run bootstrap && npm run dev:watch",
     "stop": "pkill -f 'tsx src/index.ts' || true && pkill -f 'tsc -w' || true",
     "stop:hard": "pkill -9 -f 'tsx src/index.ts' || true && pkill -9 -f 'tsc -w' || true",
@@ -23,10 +31,13 @@
     "docker:down": "docker compose down",
     "docker:reset": "docker compose down -v",
     "db:migrate": "docker compose exec -T postgres psql -U ${PGUSER:-app} -d ${PGDATABASE:-iot_cert_mgr} -f /migrations/0001_init.sql",
-    "db:psql": "docker compose exec -it postgres psql -U ${PGUSER:-app} -d ${PGDATABASE:-iot_cert_mgr}"
+    "db:psql": "docker compose exec -it postgres psql -U ${PGUSER:-app} -d ${PGDATABASE:-iot_cert_mgr}",
+    "emsign:validate": "tsx scripts/emsign-validate-creds.ts",
+    "emsign:validate:env": "bash -lc 'set -a; source packages/emsign/.env; set +a; tsx scripts/emsign-validate-creds.ts'"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1"
+    "concurrently": "^9.0.1",
+    "tsx": "^4.20.5"
   },
   "overrides": {
     "fastify": "^5.5.0",
