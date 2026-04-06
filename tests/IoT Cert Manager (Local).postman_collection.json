@@ -2330,11 +2330,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{iam_base}}/v1/health",
+							"raw": "{{iam_base}}/iam/v1/health",
 							"host": [
 								"{{iam_base}}"
 							],
 							"path": [
+								"iam",
 								"v1",
 								"health"
 							]
@@ -2366,9 +2367,9 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{iam_base}}/v1/roles/templates",
+							"raw": "{{gateway_base}}/v1/roles/templates",
 							"host": [
-								"{{iam_base}}"
+								"{{gateway_base}}"
 							],
 							"path": [
 								"v1",
@@ -2407,12 +2408,12 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"Custom Operator 2\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\"devices.read\",\"certs.read\"]\n}"
+							"raw": "{\n  \"name\": \"Custom Operator 1\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\"devices.read\",\"certs.read\"]\n}"
 						},
 						"url": {
-							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles",
+							"raw": "{{gateway_base}}/v1/organizations/{{org_id}}/roles",
 							"host": [
-								"{{iam_base}}"
+								"{{gateway_base}}"
 							],
 							"path": [
 								"v1",
@@ -2428,11 +2429,16 @@
 					"name": "Org Roles: List",
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
 						"url": {
-							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles",
+							"raw": "{{gateway_base}}/v1/organizations/{{org_id}}/roles",
 							"host": [
-								"{{iam_base}}"
+								"{{gateway_base}}"
 							],
 							"path": [
 								"v1",
@@ -2446,11 +2452,23 @@
 				},
 				{
 					"name": "Org Roles: Get",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Custom Operator (v2)\",\n  \"description\": \"Updated role\",\n  \"permissions\": [\n    \"devices.read\",\n    \"devices.write\",\n    \"certs.read\",\n    \"org.read\",\n    \"org.write\"\n  ]\n}"
+						},
 						"url": {
-							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles/{{iam_roleId}}",
+							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles",
 							"host": [
 								"{{iam_base}}"
 							],
@@ -2458,8 +2476,7 @@
 								"v1",
 								"organizations",
 								"{{org_id}}",
-								"roles",
-								"{{iam_roleId}}"
+								"roles"
 							]
 						}
 					},
