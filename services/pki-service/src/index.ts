@@ -5,6 +5,9 @@ import { createLogger, errors, assertS2S, buildRequireOrgPerms } from '@app/comm
 import { loadOrCreateCa, issueFromCsr, revoke as revokeCert, crlJson, getChainPem } from './ca.js';
 import { dbHealthCheck } from './db.js';
 import { getBySerial, listCertificates } from './repos/certRepo.js';
+import dcvPublicRoute from "./routes/dcv.public.route.js";
+import publicOrdersRoute from "./routes/publicCerts.orders.route.js";
+import publicInventoryRoute from "./routes/publicCerts.inventory.route.js";
 
 const log = createLogger('pki');
 const app = Fastify({ loggerInstance: log });
@@ -191,6 +194,10 @@ app.get(
     return reply.send({ certificate: row });
   }
 );
+
+app.register(dcvPublicRoute)
+app.register(publicOrdersRoute);
+app.register(publicInventoryRoute);
 
 // ────────────────────────────────────────────────────────────────────────────────
 app.listen({ port: PORT, host: '0.0.0.0' })
