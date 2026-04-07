@@ -2639,6 +2639,238 @@
 					]
 				},
 				{
+					"name": "eMudhra",
+					"item": [
+						{
+							"name": "Create Order",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"orgId\": \"{{org_id}}\",\n    \"domain\": \"api.sandrit.ai\",\n    \"csrPem\": \"{{csr_pem}}\",\n    \"dcvMethod\": \"HTTP\",\n    \"product\": \"DV\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{pki_base}}/v1/public-certs/orders",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"public-certs",
+										"orders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate DCV URL",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "Host",
+										"value": "api.sandrit.ai",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{pki_base}}/.well-known/pki-validation/STB-e85e60bb.txt",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										".well-known",
+										"pki-validation",
+										"STB-e85e60bb.txt"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Verify order number",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Host",
+										"value": "api.sandrit.ai",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{pki_base}}/v1/public-certs/orders/STB-e85e60bb/verify",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"public-certs",
+										"orders",
+										"STB-e85e60bb",
+										"verify"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Finalize order number",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Host",
+										"value": "api.sandrit.ai",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"install\": {\n    \"writeToDisk\": true,\n    \"label\": \"nginx@gateway\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{pki_base}}/v1/public-certs/orders/STB-e85e60bb/finalize",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"public-certs",
+										"orders",
+										"STB-e85e60bb",
+										"finalize"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get inventory",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "Host",
+										"value": "api.sandrit.ai",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{pki_base}}/v1/public-certs?orgId={{org_id}}",
+									"host": [
+										"{{pki_base}}"
+									],
+									"path": [
+										"v1",
+										"public-certs"
+									],
+									"query": [
+										{
+											"key": "orgId",
+											"value": "{{org_id}}"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
 					"name": "Health",
 					"event": [
 						{
