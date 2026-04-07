@@ -157,6 +157,19 @@ const pkiProxyRoutes: FastifyPluginAsync = async (app) => {
   app.get("/v1/crl.json", async (req, reply) => forward(app, req, reply));
   // If you later expose a real X.509 CRL at /v1/crl, this will just work:
   app.get("/v1/crl", async (req, reply) => forward(app, req, reply));
+
+  
+  /* EMUDHRA INTEGRATION */
+  // Public DCV passthrough (no auth)
+  app.get("/.well-known/pki-validation/:filename", (req, reply) => forward(app, req, reply));
+
+  // Public TLS cert ordering / verification / finalize
+  app.post("/v1/public-certs/orders", (req, reply) => forward(app, req, reply));
+  app.post("/v1/public-certs/orders/:orderNumber/verify", (req, reply) => forward(app, req, reply));
+  app.post("/v1/public-certs/orders/:orderNumber/finalize", (req, reply) => forward(app, req, reply));
+
+  // Inventory
+  app.get("/v1/public-certs", (req, reply) => forward(app, req, reply));
 };
 
 export default pkiProxyRoutes;
