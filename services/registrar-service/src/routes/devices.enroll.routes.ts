@@ -81,4 +81,41 @@ export default async function route(app: FastifyInstance) {
     proof: z.string().min(10), // base64url
     algo: z.literal(Algo),
   });
+
+  app.post("/v1/devices/enroll/prove", async (req, reply) => {
+    const { orgId, deviceId, sessionId, nonce, proof } = ProveBody.parse(req.body ?? {});
+    // Verify session & TTL
+    const sess = await getSession(sessionId);
+    if (!sess) return reply.code(404).send({ code: "SESSION_NOT_FOUND" });
+    if (sess.org_id !== orgId || sess.device_id !== deviceId)
+      return reply.code(403).send({ code: "TOKEN_SUBJECT_MISMATCH" });
+    if (sess.nonce !== nonce)
+      return reply.code(400).send({ code: "NONCE_MISMATCH" });
+    if (new Date(sess.expires_at).getTime() <= Date.now())
+      return reply.code(410).send({ code: "NONCE_EXPIRED" });
+
+    // Derive K_dev and verify proof
+    const K_org = await ensureOrgBootstrapKey(orgId);
+    const K_dev = hmacSha256_b64url(K_org, deviceId); // HMAC(K_org, deviceId) as base64url key
+    const data = `${nonce}||${deviceId}`;
+    const expected = hmacSha256_b64url(K_dev, data);
+
+    if (!timingSafeEq_b64url(proof, expected)) {
+      return reply.code(401).send({ code: "PROOF_INVALID" });
+    }
+
+    // We keep session PENDING until CSR is submitted (submit-csr will consume).
+    // Return CSR hint per spec (server policy)
+    const csrHint = {
+      subject: { CN: `device:${deviceId}`, O: orgId },
+      // SAN guidance (if your device supports SANs):
+      san: { dns: [] as string[] }
+    };
+
+    return reply.code(201).send({
+      sessionId,
+      expiresAt: sess.expires_at,
+      csrHint
+    });
+  });
 }
