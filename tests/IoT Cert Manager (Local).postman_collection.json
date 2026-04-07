@@ -1864,6 +1864,52 @@
 					"response": []
 				},
 				{
+					"name": "Get device by Id",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "{{userId}}",
+								"type": "text"
+							},
+							{
+								"key": "x-org-id",
+								"value": "{{org_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_base}}/v1/devices/{{device_id}}?orgId={{org_id}}",
+							"host": [
+								"{{gateway_base}}"
+							],
+							"path": [
+								"v1",
+								"devices",
+								"{{device_id}}"
+							],
+							"query": [
+								{
+									"key": "orgId",
+									"value": "{{org_id}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "Generate a CSR",
 					"request": {
 						"method": "POST",
@@ -2070,6 +2116,425 @@
 						"description": "Generated from cURL: curl -X GET \"http://localhost:4010/v1/certificates?orgId=org_mfb5koh596lbrg6r&deviceId=dev-1011&limit=1\" \\\n  -H \"Authorization: Bearer <YOUR_USER_JWT>\" \\\n  -H \"x-org-id: org_mfb5koh596lbrg6r\" \\\n  -H \"accept: application/json\"\n"
 					},
 					"response": []
+				},
+				{
+					"name": "Devices (Lifecycle)",
+					"item": [
+						{
+							"name": "Admin – Devices: Create",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									},
+									{
+										"key": "x-user-id",
+										"value": "{{adminUserId}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"metadata\": {\n    \"secret\": \"{{device_secret}}\"\n  }\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices"
+									]
+								}
+							}
+						},
+						{
+							"name": "Admin – Devices: Get by id",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "x-user-id",
+										"value": "{{adminUserId}}"
+									}
+								],
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/{{device_id}}?orgId={{org_id}}",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"{{device_id}}"
+									],
+									"query": [
+										{
+											"key": "orgId",
+											"value": "{{org_id}}"
+										}
+									]
+								}
+							}
+						},
+						{
+							"name": "Admin – Devices: Patch metadata",
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									},
+									{
+										"key": "x-user-id",
+										"value": "{{adminUserId}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"metadata\": {\n    \"location\": \"lab-01\"\n  }\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/{{device_id}}",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"{{device_id}}"
+									]
+								}
+							}
+						},
+						{
+							"name": "Device – Auth: Token (secret → access/refresh)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"if (d.accessToken) pm.environment.set('deviceToken', d.accessToken);",
+											"if (d.refreshToken) pm.environment.set('deviceRefreshToken', d.refreshToken);",
+											"if (d.expiresIn) pm.environment.set('deviceTokenTtl', String(d.expiresIn));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"secret\": \"{{device_secret}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/auth/token",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"auth",
+										"token"
+									]
+								}
+							}
+						},
+						{
+							"name": "Device – Auth: Refresh",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"if (d.accessToken) pm.environment.set('deviceToken', d.accessToken);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"refreshToken\": \"{{deviceRefreshToken}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/auth/refresh",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"auth",
+										"refresh"
+									]
+								}
+							}
+						},
+						{
+							"name": "Device – Heartbeat",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									},
+									{
+										"key": "authorization",
+										"value": "Bearer {{deviceToken}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"metrics\": {\n    \"batteryPct\": 93,\n    \"tempC\": 26.4,\n    \"fw\": \"1.0.0\"\n  }\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/{{device_id}}/heartbeat",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"{{device_id}}",
+										"heartbeat"
+									]
+								}
+							}
+						},
+						{
+							"name": "Device – Cert Renew (CSR → certPem/chainPem)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('200 OK', ()=>pm.response.code===200);",
+											"const d = pm.response.json();",
+											"if (d.meta && d.meta.serial) pm.environment.set('last_serial', d.meta.serial);",
+											"if (d.certPem) pm.environment.set('cert_pem_out', d.certPem);",
+											"if (d.chainPem) pm.environment.set('chain_pem_out', d.chainPem);"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									},
+									{
+										"key": "authorization",
+										"value": "Bearer {{deviceToken}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/{{device_id}}/cert/renew",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"{{device_id}}",
+										"cert",
+										"renew"
+									]
+								}
+							}
+						},
+						{
+							"name": "Admin – Revoke device cert (by deviceId)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									},
+									{
+										"key": "x-user-id",
+										"value": "{{adminUserId}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"reason\": \"keyCompromise\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/devices/{{device_id}}/cert/revoke",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"devices",
+										"{{device_id}}",
+										"cert",
+										"revoke"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "BRSKI (public) — unchanged",
+					"description": "Keep your existing BRSKI tests; included here only for convenience.",
+					"item": [
+						{
+							"name": "Pledge Start",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pledgeId\": \"{{device_id}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/brski/pledge/start",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"brski",
+										"pledge",
+										"start"
+									]
+								}
+							}
+						},
+						{
+							"name": "Pledge Enroll",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/brski/pledge/enroll",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"brski",
+										"pledge",
+										"enroll"
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "Manual (s2s) — unchanged",
+					"item": [
+						{
+							"name": "Issue (CSR → cert)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"orgId\": \"{{org_id}}\",\n  \"deviceId\": \"{{device_id}}\",\n  \"csrPem\": \"{{csr_pem}}\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/manual/issue",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"manual",
+										"issue"
+									]
+								}
+							}
+						},
+						{
+							"name": "Revoke (by serial)",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "content-type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"serial\": \"{{last_serial}}\",\n  \"reason\": \"keyCompromise\"\n}"
+								},
+								"url": {
+									"raw": "{{registrar_base}}/v1/manual/revoke",
+									"host": [
+										"{{registrar_base}}"
+									],
+									"path": [
+										"v1",
+										"manual",
+										"revoke"
+									]
+								}
+							}
+						}
+					]
 				}
 			],
 			"description": "Registrar endpoints for BRSKI/EST (public) and manual ops (S2S)."
