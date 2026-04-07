@@ -68,4 +68,35 @@ export default async function route(app: FastifyInstance) {
       tokenType: "Bearer",
     });
   });
+
+  // Refresh device access token
+  app.post("/v1/devices/auth/refresh", async (req, reply) => {
+    const { refreshToken } = RefreshBody.parse(req.body ?? {});
+    let parsed: { sid: string; sub: string };
+    try {
+      parsed = verifyRefresh(refreshToken) as any;
+    } catch {
+      throw errors.unauthorized("invalid refresh token");
+    }
+
+    const sub = parsed.sub || "";
+    const parts = sub.split(":");
+    if (parts.length !== 3 || parts[0] !== "device") {
+      throw errors.unauthorized("invalid refresh subject");
+    }
+    const [, orgId, deviceId] = parts as [string, string, string];
+
+    // Optional: ensure device still exists
+    const row = await getDevice(orgId, deviceId);
+    if (!row) throw errors.notFound("device not found");
+
+    const claims = buildClaims(orgId, deviceId);
+    const { accessToken, refreshToken: newRefresh } = issueTokens(claims);
+    return reply.send({
+      accessToken,
+      refreshToken: newRefresh,
+      expiresIn: approxExpiresInSeconds(),
+      tokenType: "Bearer",
+    });
+  });
 }
