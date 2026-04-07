@@ -175,3 +175,12 @@ export async function updateDeviceLiveness(
   if (typeof args.batteryPct === "number") patch.batteryPct = args.batteryPct;
   return mergeMetadata(orgId, deviceId, patch);
 }
+
+/** Set high-level device state in metadata (ACTIVE | SUSPENDED | REVOKED) */
+export async function setDeviceState(
+  orgId: string,
+  deviceId: string,
+  state: "ACTIVE" | "SUSPENDED" | "REVOKED"
+): Promise<DeviceRow | null> {
+  return mergeMetadata(orgId, deviceId, { state });
+}
