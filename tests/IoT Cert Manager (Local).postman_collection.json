@@ -3059,7 +3059,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"Custom Operator 1\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\"devices.read\",\"certs.read\"]\n}"
+							"raw": "{\n  \"name\": \"Custom Operator 6\",\n  \"description\": \"Org-specific custom role\",\n  \"permissions\": [\"devices.read\",\"certs.read\"]\n}"
 						},
 						"url": {
 							"raw": "{{gateway_base}}/v1/organizations/{{org_id}}/roles",
@@ -3119,7 +3119,7 @@
 							"raw": "{\n  \"name\": \"Custom Operator (v2)\",\n  \"description\": \"Updated role\",\n  \"permissions\": [\n    \"devices.read\",\n    \"devices.write\",\n    \"certs.read\",\n    \"org.read\",\n    \"org.write\"\n  ]\n}"
 						},
 						"url": {
-							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles",
+							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles/{{iam_roleId}}",
 							"host": [
 								"{{iam_base}}"
 							],
@@ -3127,7 +3127,8 @@
 								"v1",
 								"organizations",
 								"{{org_id}}",
-								"roles"
+								"roles",
+								"{{iam_roleId}}"
 							]
 						}
 					},
@@ -3145,7 +3146,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"Custom Operator (v2)\",\n  \"description\": \"Updated role\",\n  \"permissions\": [\n    \"devices.read\",\n    \"devices.write\",\n    \"certs.read\",\n    \"org.read\",\n    \"org.write\"\n  ]\n}"
+							"raw": "{\n  \"name\": \"Custom Operator (v2)\"\n}"
 						},
 						"url": {
 							"raw": "{{iam_base}}/v1/organizations/{{org_id}}/roles/{{iam_roleId}}",
