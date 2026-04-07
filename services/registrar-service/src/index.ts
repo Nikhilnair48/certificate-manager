@@ -18,6 +18,14 @@ import devicesGetById from "./routes/devices.getById.route.js";
 import devicesPatch from "./routes/devices.patch.route.js";
 import manualBulk from "./routes/manual.bulk.route.js";
 import generateCsr from "./routes/csr.generate.route.js";
+import devicesEnroll from "./routes/devices.enroll.routes.js";
+import devicesEnrollSubmit from "./routes/devices.enroll.submitCsr.route.js";
+import devicesHeartbeat from "./routes/devices.heartbeat.route.js";
+import devicesRenew from "./routes/devices.renew.route.js";
+import devicesRevoke from "./routes/devices.revoke.route.js";
+import devicesRevokeAdmin from "./routes/devices.revoke.admin.route.js";
+import devicesAuth from "./routes/devices.auth.routes.js";
+
 
 import { upsertDevice } from "./repos/deviceRepo.js";
 
@@ -104,6 +112,13 @@ app.register(devicesPost);
 app.register(devicesGetById);
 app.register(devicesPatch);
 app.register(generateCsr);
+app.register(devicesEnroll);
+app.register(devicesEnrollSubmit);
+app.register(devicesHeartbeat);
+app.register(devicesRenew);
+app.register(devicesRevoke);
+app.register(devicesRevokeAdmin);
+app.register(devicesAuth);
 
 // Multipart for bulk endpoint
 app.register(multipart, {
