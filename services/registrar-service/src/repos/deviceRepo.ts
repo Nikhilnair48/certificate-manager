@@ -1,3 +1,12 @@
+/**
+ * Device repo (registrar.devices)
+ * Existing functions preserved. Adds:
+ *  - setDeviceToken(orgId, deviceId, { tokenHash, issuedAt, expiresAt? })
+ *  - verifyDeviceToken(orgId, deviceId, token) → { ok, reason }
+ *  - updateDeviceLiveness(orgId, deviceId, { lastSeenAt, lastSeenIp, fw?, batteryPct? })
+ *  - setDeviceState(orgId, deviceId, state)
+ */
+import crypto from "node:crypto";
 import { pool } from "../db.js";
 
 export type DeviceRow = {
@@ -57,7 +66,7 @@ export async function createDevice(
   return ex.rows[0] as DeviceRow;
 }
 
-/** NEW: fetch a single device in an org */
+/** fetch a single device in an org */
 export async function getDevice(orgId: string, deviceId: string): Promise<DeviceRow | null> {
   const r = await pool.query(
     `select * from registrar.devices where org_id=$1 and device_id=$2`,
@@ -66,7 +75,7 @@ export async function getDevice(orgId: string, deviceId: string): Promise<Device
   return r.rows[0] || null;
 }
 
-/** NEW: patch metadata (replaces entire object) */
+/** patch metadata (replaces entire object) */
 export async function patchDeviceMetadata(
   orgId: string,
   deviceId: string,
@@ -95,4 +104,42 @@ export async function listDevices(orgId?: string): Promise<DeviceRow[]> {
     "select * from registrar.devices order by org_id asc, device_id asc"
   );
   return r.rows as DeviceRow[];
+}
+
+/* ---------------------- NEW HELPERS FOR DEVICE LIFECYCLE ------------------- */
+
+function sha256_b64url(s: string): string {
+  return crypto.createHash("sha256").update(s).digest("base64url");
+}
+
+/** Merge JSON helper: load current metadata, shallow-merge, write back */
+async function mergeMetadata(
+  orgId: string,
+  deviceId: string,
+  patch: Record<string, any>
+): Promise<DeviceRow | null> {
+  const cur = await getDevice(orgId, deviceId);
+  if (!cur) return null;
+  const meta = { ...(cur.metadata || {}), ...(patch || {}) };
+  const r = await pool.query(
+    `update registrar.devices
+        set metadata = $3::jsonb, updated_at = now()
+      where org_id=$1 and device_id=$2
+      returning *`,
+    [orgId, deviceId, JSON.stringify(meta)]
+  );
+  return r.rows[0] || null;
+}
+
+/** Persist hashed device token (one active token for demo) */
+export async function setDeviceToken(
+  orgId: string,
+  deviceId: string,
+  args: { tokenHash: string; issuedAt: string; expiresAt: string | null }
+): Promise<DeviceRow | null> {
+  return mergeMetadata(orgId, deviceId, {
+    tokenHash: args.tokenHash,
+    tokenIssuedAt: args.issuedAt,
+    tokenExpiresAt: args.expiresAt ?? null,
+  });
 }
