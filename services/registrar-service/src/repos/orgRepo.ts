@@ -33,3 +33,28 @@ export async function setOrgPolicy(orgId: string, policy: OrgPolicy): Promise<vo
     [orgId, JSON.stringify(policy || {})]
   );
 }
+
+/**
+ * Ensure an org has a device.bootstrapKey (K_org). If missing, generate a
+ * random 32-byte base64url key, persist it, and return the final key.
+ */
+export async function ensureOrgBootstrapKey(orgId: string, nowIso?: string): Promise<string> {
+  const now = nowIso || new Date().toISOString();
+  const policy = await getOrgPolicy(orgId);
+  if (policy.device?.bootstrapKey) return policy.device.bootstrapKey;
+
+  // lazy import to avoid a hard dependency for unit tests
+  const { randomBytes_b64url } = await import("../lib/crypto.js");
+  const key = randomBytes_b64url(32);
+
+  const next: OrgPolicy = {
+    ...(policy || {}),
+    device: {
+      ...(policy?.device || {}),
+      bootstrapKey: key,
+      bootstrapKeyRotatedAt: policy?.device?.bootstrapKeyRotatedAt || now
+    }
+  };
+  await setOrgPolicy(orgId, next);
+  return key;
+}
