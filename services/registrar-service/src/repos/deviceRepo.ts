@@ -143,3 +143,20 @@ export async function setDeviceToken(
     tokenExpiresAt: args.expiresAt ?? null,
   });
 }
+
+/** Verify raw token against stored hash; ignores expiration for demo */
+export async function verifyDeviceToken(
+  orgId: string,
+  deviceId: string,
+  rawToken: string
+): Promise<{ ok: boolean; reason?: string }> {
+  const row = await getDevice(orgId, deviceId);
+  console.log(row);
+  if (!row) return { ok: false, reason: "NOT_FOUND" };
+  const stored = row.metadata?.secret;
+  console.log(stored);
+  if (!stored) return { ok: false, reason: "NO_TOKEN" };
+  const hash = sha256_b64url(rawToken);
+  console.log(hash);
+  return { ok: stored === hash, reason: stored === hash ? undefined : "MISMATCH" };
+}
