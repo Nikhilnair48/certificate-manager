@@ -160,3 +160,18 @@ export async function verifyDeviceToken(
   console.log(hash);
   return { ok: stored === hash, reason: stored === hash ? undefined : "MISMATCH" };
 }
+
+/** Update liveness/metrics snapshot fields in metadata */
+export async function updateDeviceLiveness(
+  orgId: string,
+  deviceId: string,
+  args: { lastSeenAt: string; lastSeenIp?: string; fw?: string; batteryPct?: number }
+): Promise<DeviceRow | null> {
+  const patch: Record<string, any> = {
+    lastSeenAt: args.lastSeenAt,
+  };
+  if (args.lastSeenIp) patch.lastSeenIp = args.lastSeenIp;
+  if (args.fw) patch.fw = args.fw;
+  if (typeof args.batteryPct === "number") patch.batteryPct = args.batteryPct;
+  return mergeMetadata(orgId, deviceId, patch);
+}
